@@ -22,7 +22,7 @@ No account, no sidegig server, no analytics. Apps such as Gmail, X or Claude loa
 1. Download `sidegig-chrome.zip` from the [latest release](https://github.com/neerajbhargav/sidegig/releases/latest) and unzip it into a folder you keep.
 2. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on **Developer mode**.
 3. Choose **Load unpacked** and select the unzipped folder. A short setup opens.
-4. Refresh pages that were open before. Hover the edge of any page for the rail.
+4. Refresh pages that were open before. The rail sits at the edge of every page (or slides in when you touch the edge, if you choose hover).
 
 Works in Chrome, Edge, Brave, Arc, Dia, Vivaldi and Aside (Chromium 130+). A browser-store listing is not published yet, so the install uses Developer mode. Opera, Firefox and Safari: [INSTALL.md](INSTALL.md).
 

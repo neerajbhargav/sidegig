@@ -17,8 +17,8 @@ sidegig has no servers, no accounts and no analytics. Nothing you do in sidegig 
 - **The sites you open** in sidegig (for example claude.ai when you click Claude), exactly as if you opened them yourself.
 - **GitHub API** (`api.github.com`) with your token, only if you turn on the GitHub card.
 - **Vercel API** (`api.vercel.com`) with your token, only if you turn on the Vercel card.
-- **Gmail's unread feed** (`mail.google.com/mail/u/0/feed/atom`) with your existing Google sign-in, only if you turn on the Gmail card. sidegig looks for sign-in codes in each unread email's subject and preview, on this device.
-- **One Gmail thread** (`mail.google.com/mail/u/0/?view=pt`, Gmail's print view) with your existing Google sign-in, only when you click Summarize or Draft reply on that email. The thread's text goes to the model you picked in sidegig's chat (your API key, the browser's own model or your ChatGPT plan through the bridge), and nowhere else.
+- **Gmail's unread feed** (`mail.google.com/mail/u/0/feed/atom`, or the account you picked in the Gmail app) with your existing Google sign-in, only if you turn on the Gmail card. sidegig looks for sign-in codes in each unread email's subject and preview, on this device.
+- **One Gmail thread** (`mail.google.com/mail/u/0/?view=pt`, Gmail's print view, for the account you picked) with your existing Google sign-in, only when you click Summarize or Draft reply on that email. The thread's text goes to the model you picked in sidegig's chat (your API key, the browser's own model or your ChatGPT plan through the bridge), and nowhere else.
 - **Site icons**: in Chrome-family browsers from the browser's own icon cache; in Firefox and Safari from the site's `/favicon.ico`.
 - **The new tab edition**, only once you've given it interests: short search phrases (your interests, never your profile, saves or history) go to the sources you keep on: Hacker News (Algolia), Substack, Google News, YouTube, Apple's iTunes Search, Open Library, arXiv and Reddit. These requests are sent signed out (no cookies), so they don't touch your accounts or their recommendations. Pictures in the edition load from those services.
 
@@ -50,4 +50,7 @@ When you pick a collection (Cars, Anime, Tech...) or type your own words, sidegi
 sends those search words, signed out, to Wallhaven, NASA's image library or Bing,
 and downloads the matching pictures and small thumbnails. Nothing else is sent.
 Pictures, rankings and anything you hide stay in this browser's local storage.
+The Daily landscape comes from picsum.photos, and Monuments from the Art Institute
+of Chicago (artic.edu). The request to the Art Institute carries a header that
+names sidegig, as its API asks of every app. Neither is sent anything else.
 App icons are checked locally against the browser's own icon cache.
