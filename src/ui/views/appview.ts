@@ -44,6 +44,8 @@ function frameReady(id: string) {
 
 /** Frames that have said hello (the frame helper runs inside them), by app id. */
 const greeted = new Set<string>();
+/** Apps whose frame still shows the browser's error page after the retry. */
+const refused = new Set<string>();
 addEventListener('message', (e) => {
   const d = e.data as { ns?: string; type?: string } | null;
   if (d?.ns !== 'sidegig-frame' || d.type !== 'hello') return;
@@ -72,9 +74,11 @@ function frameFor(ctx: Ctx, app: AppEntry): HTMLIFrameElement {
     let retried = false;
     el.addEventListener('load', () => {
       frameReady(app.id);
-      if (retried || !/^https:/.test(app.url)) return;
+      if (!/^https:/.test(app.url)) return;
       setTimeout(() => {
         if (greeted.has(app.id) || frames.get(app.id)?.el !== el) return;
+        // Still the error page after the retry: say so (watchFrame) instead of leaving it there.
+        if (retried) return void refused.add(app.id);
         retried = true;
         void send({ type: 'clear-sw', url: app.url }).catch(() => undefined).finally(() => (el.src = app.url));
       }, 500);
@@ -88,30 +92,36 @@ function frameFor(ctx: Ctx, app: AppEntry): HTMLIFrameElement {
   return f.el;
 }
 
-/** If the frame never checks in, it was refused: offer the side window. */
+/** If the frame was refused, or never checks in: say what happened and offer the ways out. */
 function watchFrame(ctx: Ctx, app: AppEntry, host: HTMLElement) {
   const started = Date.now();
   const check = () => {
     if (!host.isConnected || greeted.has(app.id)) return;
-    if (Date.now() - started < 12_000) return void setTimeout(check, 1000);
+    const no = refused.has(app.id);
+    if (!no && Date.now() - started < 12_000) return void setTimeout(check, 500);
     host.querySelector('.frame-help')?.remove();
+    const again = () => (greeted.delete(app.id), refused.delete(app.id), frames.get(app.id)?.el.remove(), frames.delete(app.id), void ctx.go('app', { app: app.id }));
     host.append(
       h(
         'div',
         { class: 'frame-help' },
-        h('span', {}, `${app.name} is taking a while.`),
-        h('button', { type: 'button', class: 'btn', onclick: () => (greeted.delete(app.id), frames.get(app.id)?.el.remove(), frames.delete(app.id), void ctx.go('app', { app: app.id })) }, 'Reload'),
+        // Most refusals are a sign-in page that will not show inside another page.
+        h('span', {}, no ? `${app.name} didn’t open here. If you’re signed out, sign in to it in a tab, then reload.` : `${app.name} is taking a while.`),
+        no ? h('button', { type: 'button', class: 'btn primary', onclick: () => void ext.tabs.create({ url: app.url }) }, 'Open in a tab') : null,
+        h('button', { type: 'button', class: 'btn', onclick: again }, 'Reload'),
         h('button', { type: 'button', class: 'btn', onclick: () => void send({ type: 'open-app', appId: app.id, url: app.url, openIn: 'window', side: ctx.settings.rail.side }) }, 'Open in a side window'),
       ),
     );
   };
-  setTimeout(check, 1000);
+  setTimeout(check, 500);
 }
 
 function reload(app: AppEntry) {
   const f = frames.get(app.id);
   if (!f) return;
   f.ready = false;
+  greeted.delete(app.id);
+  refused.delete(app.id);
   f.el.src = app.url;
   showSplash(app);
   setTimeout(() => frameReady(app.id), 12_000);

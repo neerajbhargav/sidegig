@@ -305,6 +305,27 @@ test('frame header rules match sub-frames only, never a top-level page', async (
   expect(await page.title()).toBe('app');
 });
 
+test('an app that will not load in the sidebar says so at once, with a way to open it in a tab', async ({ context, extension }) => {
+  // A site that refuses the frame (signed out, or its own rules) left the browser's grey error
+  // page for 12 s, then "is taking a while". A host that does not resolve stands in for it here.
+  await extension.worker.evaluate(async () => {
+    const { settings } = (await chrome.storage.local.get('settings')) as { settings: { apps: object[]; savedAt: number } };
+    settings.apps.push({ id: 'dead', name: 'Dead app', url: 'https://dead.invalid/', openIn: 'panel', mobile: false, badge: false });
+    settings.savedAt = Date.now() + 1000;
+    await chrome.storage.local.set({ settings });
+    await chrome.storage.sync.set({ settings });
+  });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extension.id}/panel.html`);
+  await page.evaluate(() => chrome.storage.local.set({ panelRequest: { appId: 'dead', ts: Date.now() } }));
+  const help = page.locator('.frame-help');
+  await expect(help).toContainText('Dead app didn’t open here', { timeout: 6000 });
+  await expect(help.getByRole('button', { name: 'Open in a tab' })).toBeVisible();
+  await help.getByRole('button', { name: 'Open in a tab' }).click();
+  // The tab's own address (the page in it is the browser's error page for this made-up host).
+  await expect.poll(() => extension.worker.evaluate(async () => (await chrome.tabs.query({})).some((t) => (t.url || t.pendingUrl || '').startsWith('https://dead.invalid/')))).toBe(true);
+});
+
 test('first run: the welcome page shows a brand icon for every app, never the browser’s blank globe', async ({ context, extension }) => {
   // A new profile knows no site icons. At standard screen density small icons are asked for at
   // 16 px, and the blank-globe check compared them with a 64 px globe, so nine grey globes greeted you.
