@@ -1,11 +1,26 @@
 # sidegig status and handoff
 
-Last updated: 2026-10-31 21:33 (`main`, release v0.4.4 published and installed in the owner's Aside; not announced: see the owner's rule in Key decisions).
+Last updated: 2026-11-12 22:26 (branch `product/publish-ready`, 15 commits on v0.4.4, not merged, not pushed; a site sweep of the rail is still running).
 Update this file when you stop work. Keep "Where work stopped" true.
 History: [CHANGELOG.md](../CHANGELOG.md) (regenerated on `main` after each merge) and [evolution](evolution/README.md) (screenshots of every milestone).
 Full build-session transcript, owner requests verbatim, and test tools: `context/README.md` (local only, not in git).
 
 ## Where work stopped
+
+**Publish-readiness pass, 2026-11-12 (owner: "make it a working product that I can publish"; branch `product/publish-ready`, not merged, not pushed; Claude Code session):** nothing had changed in the repo since v0.4.4. Found and fixed, each with a test that failed first unless noted:
+- **Why sidegig kept vanishing from the owner's browser.** Chromium marks an extension installed over the DevTools protocol (`INSTALLED_VIA_CDP`) and removes it at the next start (source read; reproduced in Chrome 157: the record is on disk at exit and gone after the next launch). Every agent install went that way. AGENTS.md now forbids it. The 2026-11-01 11:39 removal of the owner's own Load unpacked install was different: Aside was running (its daemon log shows no restart) and the extension's storage was deleted, which is what the Remove button does. Cause not confirmed with the owner. sidegig is **not installed in Aside now**.
+- **No errors anywhere** (`9bfd898`, `d4d7acb`): menu and rule set-up ran twice at once ("duplicate id" errors on the extensions page); a daily probe for Aside logged `net::ERR_FAILED chrome-extension://invalid/` on web pages and never worked since Aside 154 (removed: Aside is now treated as plain Chromium, so its own AI is not offered in the Ask menu); the built-in model was asked without a language; two ResizeObserver loops. e2e "leave no errors" fails on any console error or extension-page error.
+- **New tab takeover only in an unbranded Chromium** (`4eaded7`): in Chrome, Edge or Brave it would have replaced another new-tab extension the user chose.
+- **First run** (`brand icons` commit): at standard screen density the welcome page showed nine blank globes; the blank-globe check compared a 16 px icon with a 64 px globe.
+- **An app that will not load** says so with Open in a tab, Reload, Open in a side window; the card used to sit clipped inside the app bar, under the frame, so nobody ever saw it. Judged 2 s after load; a late hello removes it.
+- **Gmail** unread card, codes, summaries and replies follow the picked account.
+- **Wallpapers:** Monuments loads again (the Art Institute needs its `AIC-User-Agent` header; a session rule sets it for sidegig's own requests only); with picsum.photos down (it was, on 2026-11-12) the new tab no longer waits on the photo credit (first draw 2.8 s to 0.8 s). A collection picked for the first time still waits for its first download (4.8 s measured, once).
+- **Claude models** (`wire.ts`): Claude 4.6 and later get adaptive thinking plus `output_config.effort`; the old fixed budget is a 400 there and was silently retried without effort. A refusal shows a message. Not run against the live API (no key).
+- **Chrome 157** reports an empty address for a blocked frame: "a web page cannot embed drawer.html" failed on untouched `main`. The boundary holds (blocked page, no extension API); the test now checks that.
+- A code review of the branch found five more defects, all fixed (`1a9ed07`).
+- Checks: typecheck, lint, 210 unit tests, 15 e2e in Google Chrome 157 and in Playwright's Chromium 153 (what CI uses).
+- **Checked without a model call:** every Codex CLI command and flag the bridge uses exists in Codex 0.166, and its model catalog parses (9 models). The real ChatGPT-plan chat is still unrun.
+- **Not reproduced:** overflowing podcast cards in For you (12 real cards at 1280 and 1440 px, none overflow). **Left as is:** Search everything can list a tab with a long address for an unrelated query; the rail's grain is blocked by some sites' CSP.
 
 **Released 0.4.4, 2026-10-31 21:31 (owner: "merge and deploy but do not post about it until I am confident that people can use it"):** `fix/aside-live-report` merged into `main` with a merge commit (`9dc959f`), version and changelog `4fa941f`, tag `v0.4.4`. Release run 41261317541 and CI run 41261317046 passed. The release has four zips and `SHA256SUMS`; all four checksums match after download, and the Chrome manifest reads 0.4.4. The owner's Aside loads `~/sidegig-release/chrome-0.4.3` (the folder name is from the first install; Aside's Load unpacked fixes the path): its contents now equal the v0.4.4 Chrome zip, 218 files, same hashes. After reload: version 0.4.4 enabled, a new tab lands on `desk.html`, Claude loads in the sidebar frame at 364 px. **Nothing was posted anywhere.**
 
