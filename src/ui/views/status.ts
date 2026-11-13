@@ -5,6 +5,7 @@ import { ext } from '../../shared/api.ts';
 import { getLocal, setLocal, onLocalChanged } from '../../shared/storage.ts';
 import type { StatusCard } from '../../shared/types.ts';
 import { composeUrl, threadPrompt, type MailThread } from '../../shared/mail.ts';
+import { gmailBase } from '../../shared/google.ts';
 import { md } from '../../shared/ai/md.ts';
 import { h, ico, iconButton, ago, toast } from '../dom.ts';
 import { type Ctx, openUrl, send, openOptions } from '../ctx.ts';
@@ -62,7 +63,7 @@ function mailActions(ctx: Ctx, it: Item): HTMLElement[] {
       h(
         'div',
         { class: 'mail-acts' },
-        h('button', { type: 'button', class: 'btn primary', onclick: () => void ext.tabs.create({ url: composeUrl({ to, subject: t.subject, body: box.value }), windowId: ctx.windowId }) }, 'Open in Gmail'),
+        h('button', { type: 'button', class: 'btn primary', onclick: () => void ext.tabs.create({ url: composeUrl({ to, subject: t.subject, body: box.value }, gmailBase(ctx.settings.apps)), windowId: ctx.windowId }) }, 'Open in Gmail'),
         h('button', { type: 'button', class: 'btn', onclick: () => void navigator.clipboard.writeText(box.value).then(() => toast('Copied'), () => toast('Couldn’t copy')) }, 'Copy'),
       ),
     );

@@ -3,7 +3,7 @@
 import { loadSecrets, loadSettings, setLocal } from '../shared/storage.ts';
 import type { StatusCard } from '../shared/types.ts';
 import { findCode, parseGmailPrint, type MailThread } from '../shared/mail.ts';
-import { feedAccount } from '../shared/google.ts';
+import { feedAccount, gmailBase } from '../shared/google.ts';
 
 const ago = (ms: number) => {
   const m = Math.round((Date.now() - ms) / 60000);
@@ -101,9 +101,9 @@ export function parseGmailFeed(xml: string): { count: number; entries: FeedEntry
   return { count, entries };
 }
 
-export async function gmailCard(): Promise<StatusCard> {
-  const url = 'https://mail.google.com/mail/u/0/';
-  const res = await fetch('https://mail.google.com/mail/u/0/feed/atom', { credentials: 'include' });
+/** `url`: the inbox of the account the Gmail app shows (see gmailBase). */
+export async function gmailCard(url = 'https://mail.google.com/mail/u/0/'): Promise<StatusCard> {
+  const res = await fetch(`${url}feed/atom`, { credentials: 'include' });
   if (!res.ok) return errorCard('gmail', 'Gmail', url, res.status === 401 ? 'Sign in to Gmail in this browser' : `Gmail said ${res.status}`);
   const { count, entries } = parseGmailFeed(await res.text());
   return {
@@ -138,7 +138,7 @@ export async function googleAccounts(): Promise<{ index: number; email: string }
 /** A whole thread, from Gmail's print view, with this browser's Gmail session. */
 export async function mailThread(mid: string): Promise<MailThread | null> {
   if (!/^[0-9a-f]{6,24}$/i.test(mid)) return null;
-  const res = await fetch(`https://mail.google.com/mail/u/0/?view=pt&search=all&th=${mid}`, { credentials: 'include' });
+  const res = await fetch(`${gmailBase((await loadSettings()).apps)}?view=pt&search=all&th=${mid}`, { credentials: 'include' });
   if (!res.ok) return null;
   const t = parseGmailPrint(await res.text());
   return t.messages.length ? t : null;
@@ -151,7 +151,7 @@ export async function refreshStatus(): Promise<StatusCard[]> {
     p().catch((e) => errorCard(id, title, url, String(e?.message ?? e)));
   if (s.status.github) jobs.push(safe('github', 'GitHub', 'https://github.com/notifications', () => githubCard(secrets.githubToken)));
   if (s.status.vercel) jobs.push(safe('vercel', 'Vercel', 'https://vercel.com/dashboard', () => vercelCard(secrets.vercelToken, secrets.vercelTeamId)));
-  if (s.status.gmail) jobs.push(safe('gmail', 'Gmail', 'https://mail.google.com/', gmailCard));
+  if (s.status.gmail) jobs.push(safe('gmail', 'Gmail', 'https://mail.google.com/', () => gmailCard(gmailBase(s.apps))));
   const cards = await Promise.all(jobs);
   await setLocal('status', cards);
   return cards;

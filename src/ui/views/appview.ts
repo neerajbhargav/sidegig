@@ -160,6 +160,8 @@ function accountPicker(app: AppEntry): HTMLElement {
       const x = s.apps.find((a) => a.id === app.id);
       if (x) x.url = url;
     });
+    // The unread card, sign-in codes and summaries follow the account you picked.
+    void send({ type: 'refresh-status' }).catch(() => undefined);
     const f = frames.get(app.id);
     if (!f) return;
     // A new account is a new load: clear the site's worker first, as the first load did.
