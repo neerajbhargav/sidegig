@@ -127,12 +127,12 @@ Result files are in [docs/evals](docs/evals/README.md), with the method, how the
 
 ## Browser support
 
-As of 2026-10-23. Only the Chromium package has been loaded in a browser. The manifest declares Chrome 130 as the minimum (`minimum_chrome_version`); the oldest browser anything ran in is Chrome for Testing 153.
+As of 2026-11-12. Only the Chromium package has been loaded in a browser. The manifest declares Chrome 130 as the minimum (`minimum_chrome_version`); the oldest browser anything ran in is Chromium 153.
 
 | Browser | Package | Checked |
 |---|---|---|
-| Aside (Chromium 154) | `dist/chrome` | 0.4.0 from `main` installed live on 2026-10-23: sidebar and page rail. Gmail and X in frames, the Assistant and agents were checked live on earlier builds (2026-10-14 to 10-21). The 0.4.0 new tab was not checked live: Aside 154 opens its own new tab first |
-| Chromium, Google Chrome | `dist/chrome` | End-to-end checks in Chrome for Testing 153 (CI) and Google Chrome 155 (local): rail, drawer channel, drawer embedding refused, frame rules, new tab at 1280x720. Signed-in apps not checked |
+| Google Chrome, Chromium | `dist/chrome` | 15 end-to-end checks in Chromium 153 (CI) and Google Chrome 157 (local), each in a fresh profile: the rail, the drawer channel, drawer embedding refused, frame rules, first run, no console or extension errors, an app that will not load, the new tab at 1280x720. A manual pass of the 0.4.3 zip in Chrome 156 covered the new tab widgets, For you, the sidebar, apps, the drawer, settings and shortcuts |
+| Aside (Chromium 154) | `dist/chrome` | 0.4.4 installed with Load unpacked on 2026-10-31: signed-in apps (Gmail with ten accounts, Claude, Slack, Calendar, X and others), the page rail, settings. Aside shows its own new tab, so sidegig opens its desk in each new tab from its worker. Aside does not say which browser it is, so its own assistant is not offered in the Ask menu |
 | Edge, Brave, Arc, Dia, Vivaldi | `dist/chrome` | Same package. Not installed yet |
 | Opera | `dist/opera` | Built only |
 | Firefox | `dist/firefox` | Built only. Needs Mozilla signing to distribute |
@@ -142,8 +142,9 @@ As of 2026-10-23. Only the Chromium package has been loaded in a browser. The ma
 
 - Some sites refuse every frame. Open those as a mini window or a tab.
 - A few sites keep a separate sign-in inside the sidebar. Signing in once there fixes it.
-- Sign in to Claude in a normal tab first: its sign-in page refuses to load inside the sidebar ("This page can't run in an embedded view"). Once signed in, Claude works in the sidebar.
-- The Assistant hides the browser's built-in model when it doesn't really answer. Aside 154 reports one as available, but it only repeats the question back.
+- Sign in to an app in a normal tab first if it will not open in the sidebar: some sign-in pages (Claude's, for one) refuse to load inside another page. sidegig says so and offers Open in a tab. Once signed in, the app works in the sidebar.
+- The Assistant hides the browser's built-in model when it doesn't really answer. Aside 154 reports one as available, but it only repeats the question back. Chrome's own built-in model has not been run with sidegig yet.
+- No model on your own computer (Ollama, LM Studio): removed in 0.4.4, because a default Ollama cut the page out of the prompt.
 - The rail cannot appear on browser-internal pages, extension stores or the PDF viewer.
 - Two accounts of the same app side by side need Firefox containers (planned).
 - A page can carry hidden instructions for the Assistant. The wrappers and the opt-in gate limit what it can do with them, but how often an attack works is not measured yet (see [Results](#results)). The gate does not cover Codex runs or links you click in a reply.
