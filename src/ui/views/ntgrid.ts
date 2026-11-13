@@ -361,7 +361,9 @@ export function widgetGrid(ctx: Ctx, items: GridItem[]): Grid {
     el.style.setProperty('--nt-avail', `${Math.max(320, Math.floor(innerHeight - top - pad))}px`);
   };
   // Runs when the grid lands on the page and whenever the window changes.
-  const observer = new ResizeObserver(fit);
+  // On the next frame: fit() sets the grid's own height, and doing that inside the observer's
+  // callback logs "ResizeObserver loop completed with undelivered notifications".
+  const observer = new ResizeObserver(() => requestAnimationFrame(fit));
   if (!signal?.aborted) observer.observe(el);
   signal?.addEventListener('abort', () => observer.disconnect(), { once: true });
   addEventListener('resize', () => requestAnimationFrame(fit), { signal });

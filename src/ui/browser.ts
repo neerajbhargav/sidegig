@@ -3,7 +3,7 @@
 // its own new tab. Cached so the new tab can paint the right look instantly.
 import { TARGET } from '../shared/api.ts';
 import { getLocal, setLocal } from '../shared/storage.ts';
-import { ASIDE_EXTENSION, nativeAi, type NativeInfo } from '../shared/browserai.ts';
+import { nativeAi, type NativeInfo } from '../shared/browserai.ts';
 
 export interface DetectedBrowser extends NativeInfo {
   /** Arc's current space colours, when Arc shares them. */
@@ -27,14 +27,9 @@ let cached: Promise<DetectedBrowser> | null = null;
 export function detectBrowser(): Promise<DetectedBrowser> {
   cached ??= (async () => {
     const brands = ((navigator as any).userAgentData?.brands ?? []).map((b: { brand: string }) => b.brand) as string[];
-    let aside = (await getLocal<{ aside?: boolean } | null>('browserAi', null))?.aside ?? false;
-    if (!aside && TARGET !== 'firefox' && TARGET !== 'safari') {
-      try {
-        aside = (await fetch(`chrome-extension://${ASIDE_EXTENSION}/iframe.html`, { method: 'HEAD' })).ok;
-      } catch {
-        /* not Aside, or the browser won't say from here: the rail checks from a web page */
-      }
-    }
+    // Aside stopped answering probes in 154 (they only logged errors on every page): it is known
+    // only where an older Aside already said so.
+    const aside = (await getLocal<{ aside?: boolean } | null>('browserAi', null))?.aside ?? false;
     const palette = arcPalette();
     const info: DetectedBrowser = { ...nativeAi({ brands, brave: !!(navigator as any).brave, aside, arc: !!palette, target: TARGET }), arcPalette: palette };
     void setLocal('browserInfo', { id: info.id, browser: info.browser, ntp: info.ntp });

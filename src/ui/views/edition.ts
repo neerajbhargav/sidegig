@@ -5,7 +5,7 @@ import { getLocal, setLocal, onLocalChanged, updateSettings } from '../../shared
 import { CATALOG, catalogById } from '../../shared/catalog.ts';
 import { appFromCatalog } from '../../shared/defaults.ts';
 import type { AppEntry, PendingPrompt } from '../../shared/types.ts';
-import { builtinState } from '../../shared/ai/providers.ts';
+import { LM_OPTS, builtinState } from '../../shared/ai/providers.ts';
 import type { EdItem, EdKind, Edition, Interest, Profile, SavedItem } from '../../shared/edition/types.ts';
 import { ED_KINDS, KIND_LABEL } from '../../shared/edition/types.ts';
 import {
@@ -68,9 +68,7 @@ const setProfile = (p: Profile) => setLocal('edProfile', p);
 
 /** Chrome's built-in model (Gemini Nano). Absent in most other browsers, which is fine. */
 const LM = () => (globalThis as any).LanguageModel as any | undefined;
-const LM_OPTS = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };
-
-const aiAvailability = () => builtinState(LM_OPTS);
+const aiAvailability = () => builtinState();
 
 /**
  * Let the on-device model look over the picks: drop the ones that don't fit,

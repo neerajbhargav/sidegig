@@ -56,6 +56,9 @@ const anthropicHeaders = (key: string) => ({ 'x-api-key': key, 'anthropic-versio
 const ALL: Effort[] = ['off', 'low', 'medium', 'high'];
 const THINKS: Effort[] = ['low', 'medium', 'high'];
 
+/** The browser asks every Prompt API call to name its languages (it logs a warning otherwise). */
+export const LM_OPTS = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };
+
 type BuiltinLM = { availability: (o?: object) => Promise<string>; create: (o?: object) => Promise<{ prompt: (t: string) => Promise<string>; destroy: () => void }> };
 const builtinChecks = new WeakMap<object, Promise<boolean>>();
 
@@ -65,7 +68,7 @@ export function builtinWorks(LM: BuiltinLM): Promise<boolean> {
   let check = builtinChecks.get(LM);
   if (!check) {
     const ask = 'Reply with the single word: ok';
-    check = LM.create()
+    check = LM.create(LM_OPTS)
       .then(async (s) => {
         try {
           return !(await s.prompt(ask)).includes(ask);
@@ -80,7 +83,7 @@ export function builtinWorks(LM: BuiltinLM): Promise<boolean> {
 }
 
 /** The browser's own model, when it has one (Chrome's Prompt API) and it works. */
-export async function builtinState(opts?: object): Promise<'available' | 'downloadable' | 'downloading' | 'unavailable'> {
+export async function builtinState(opts: object = LM_OPTS): Promise<'available' | 'downloadable' | 'downloading' | 'unavailable'> {
   const LM = (globalThis as { LanguageModel?: BuiltinLM }).LanguageModel;
   if (!LM) return 'unavailable';
   try {
@@ -286,7 +289,7 @@ async function* builtinTurn(req: TurnRequest, signal?: AbortSignal): AsyncGenera
   if (!last) return yield { type: 'done', stop: 'end' };
   let session: Session;
   try {
-    session = await LM.create({ initialPrompts: [{ role: 'system', content: req.system }, ...turns.map((m) => ({ role: m.role, content: m.content }))], signal });
+    session = await LM.create({ ...LM_OPTS, initialPrompts: [{ role: 'system', content: req.system }, ...turns.map((m) => ({ role: m.role, content: m.content }))], signal });
   } catch (e) {
     return yield { type: 'error', message: `The built-in model couldn’t start: ${(e as Error).message}` };
   }
