@@ -60,7 +60,7 @@ function glyphEl(g: Glyph, cls: string): HTMLElement {
 // ---------------------------------------------------------------- fitting
 
 const fits = new Map<string, IconFit | 'blank'>();
-let blankPrint: Promise<number | null> | undefined;
+const blankPrints = new Map<number, Promise<number | null>>();
 
 function pixelsOf(img: HTMLImageElement, size = 64): Uint8ClampedArray | null {
   try {
@@ -74,19 +74,25 @@ function pixelsOf(img: HTMLImageElement, size = 64): Uint8ClampedArray | null {
   }
 }
 
-/** The browser's blank globe, to spot sites it has no icon for yet. */
-function blankGlobe(): Promise<number | null> {
-  return (blankPrint ??= new Promise((done) => {
-    const src = faviconFor('https://sidegig-blank.invalid/', 64);
-    if (!src?.includes('_favicon')) return done(null);
-    const i = new Image();
-    i.onload = () => {
-      const px = pixelsOf(i);
-      done(px ? iconPrint(px) : null);
-    };
-    i.onerror = () => done(null);
-    i.src = src;
-  }));
+/** The browser's blank globe at one request size, to spot sites it has no icon for yet.
+ *  Per size: a 16 px globe scaled up does not print like the 64 px one. */
+function blankGlobe(px: number): Promise<number | null> {
+  let print = blankPrints.get(px);
+  if (!print) {
+    print = new Promise((done) => {
+      const src = faviconFor('https://sidegig-blank.invalid/', px);
+      if (!src?.includes('_favicon')) return done(null);
+      const i = new Image();
+      i.onload = () => {
+        const pixels = pixelsOf(i);
+        done(pixels ? iconPrint(pixels) : null);
+      };
+      i.onerror = () => done(null);
+      i.src = src;
+    });
+    blankPrints.set(px, print);
+  }
+  return print;
 }
 
 export const applyFit = (el: HTMLElement, f: IconFit) => {
@@ -96,7 +102,7 @@ export const applyFit = (el: HTMLElement, f: IconFit) => {
 };
 
 /** Once the site icon loads: measure it, then size it like every other icon (or swap a blank globe). */
-function fitOnLoad(img: HTMLImageElement, url: string, name: string, cls: string, catalogId?: string) {
+function fitOnLoad(img: HTMLImageElement, size: number, url: string, name: string, cls: string, catalogId?: string) {
   img.addEventListener(
     'load',
     async () => {
@@ -104,7 +110,7 @@ function fitOnLoad(img: HTMLImageElement, url: string, name: string, cls: string
       if (!f) {
         const px = pixelsOf(img);
         if (!px) return void (img.dataset.fit = '');
-        const blank = await blankGlobe();
+        const blank = await blankGlobe(size);
         f = blank !== null && iconPrint(px) === blank ? 'blank' : measureIcon(px, 64, 64);
         fits.set(img.src, f);
       }
@@ -133,14 +139,15 @@ export function favicon(url: string, name: string, cls = 'fav', catalogId?: stri
     const g = (ext as { runtime?: unknown } | undefined)?.runtime ? glyphFor(url, catalogId) : null;
     if (g) return glyphEl(g, cls);
   }
-  const src = faviconFor(url, iconPixels(cls.includes('xs') || cls.includes('sm') ? 16 : 32));
+  const px = iconPixels(cls.includes('xs') || cls.includes('sm') ? 16 : 32);
+  const src = faviconFor(url, px);
   if (!src) return letterTile(name, cls);
   const img = h('img', { class: cls, src, alt: '', decoding: 'async' });
   const cached = fits.get(src);
   if (cached && cached !== 'blank') {
     applyFit(img, cached);
     img.dataset.fit = '';
-  } else fitOnLoad(img, url, name, cls, catalogId);
+  } else fitOnLoad(img, px, url, name, cls, catalogId);
   img.addEventListener(
     'error',
     () => {
@@ -189,10 +196,11 @@ export const keys = (k: string) => (isMac ? `⌥⇧${k}` : `Alt+Shift+${k}`);
 /** Site icon for tight spots: hides itself instead of showing a letter. */
 export function faviconOnly(url: string, cls = 'fav sm'): HTMLElement | null {
   if (!/^https?:/i.test(url)) return null;
-  const src = faviconFor(url, iconPixels(16));
+  const px = iconPixels(16);
+  const src = faviconFor(url, px);
   if (!src) return null;
   const img = h('img', { class: cls, src, alt: '', loading: 'lazy', decoding: 'async' });
-  fitOnLoad(img, url, hostOf(url), cls);
+  fitOnLoad(img, px, url, hostOf(url), cls);
   img.addEventListener('error', () => img.remove(), { once: true });
   return img;
 }

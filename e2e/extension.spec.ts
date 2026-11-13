@@ -305,6 +305,17 @@ test('frame header rules match sub-frames only, never a top-level page', async (
   expect(await page.title()).toBe('app');
 });
 
+test('first run: the welcome page shows a brand icon for every app, never the browser’s blank globe', async ({ context, extension }) => {
+  // A new profile knows no site icons. At standard screen density small icons are asked for at
+  // 16 px, and the blank-globe check compared them with a 64 px globe, so nine grey globes greeted you.
+  const page = context.pages().find((p) => p.url().includes('options.html#welcome')) ?? (await context.newPage());
+  if (!page.url().includes('#welcome')) await page.goto(`chrome-extension://${extension.id}/options.html#welcome`);
+  await page.bringToFront();
+  await expect(page.locator('.welcome-app')).toHaveCount(9);
+  await expect(page.locator('.welcome-app img')).toHaveCount(0);
+  await expect(page.locator('.welcome-preview-apps img')).toHaveCount(0);
+});
+
 test('the new tab fits 1280x720 without scrolling or clipping', async ({ context, extension }, info) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extension.id}/newtab.html`);
