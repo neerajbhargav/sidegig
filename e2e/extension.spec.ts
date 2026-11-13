@@ -305,7 +305,7 @@ test('frame header rules match sub-frames only, never a top-level page', async (
   expect(await page.title()).toBe('app');
 });
 
-test('an app that will not load in the sidebar says so at once, with a way to open it in a tab', async ({ context, extension }) => {
+test('an app that will not load in the sidebar says so at once, with a way to open it in a tab', async ({ context, extension }, info) => {
   // A site that refuses the frame (signed out, or its own rules) left the browser's grey error
   // page for 12 s, then "is taking a while". A host that does not resolve stands in for it here.
   await extension.worker.evaluate(async () => {
@@ -321,12 +321,21 @@ test('an app that will not load in the sidebar says so at once, with a way to op
   const help = page.locator('.frame-help');
   await expect(help).toContainText('Dead app didn’t open here', { timeout: 6000 });
   await expect(help.getByRole('button', { name: 'Open in a tab' })).toBeVisible();
+  await page.setViewportSize({ width: 420, height: 760 });
+  // Really on screen: the card sat inside the scrolling app bar, clipped, under the frame.
+  expect(
+    await help.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    }),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath('refused.png') });
   await help.getByRole('button', { name: 'Open in a tab' }).click();
   // The tab's own address (the page in it is the browser's error page for this made-up host).
   await expect.poll(() => extension.worker.evaluate(async () => (await chrome.tabs.query({})).some((t) => (t.url || t.pendingUrl || '').startsWith('https://dead.invalid/')))).toBe(true);
 });
 
-test('first run: the welcome page shows a brand icon for every app, never the browser’s blank globe', async ({ context, extension }) => {
+test('first run: the welcome page shows a brand icon for every app, never the browser’s blank globe', async ({ context, extension }, info) => {
   // A new profile knows no site icons. At standard screen density small icons are asked for at
   // 16 px, and the blank-globe check compared them with a 64 px globe, so nine grey globes greeted you.
   const page = context.pages().find((p) => p.url().includes('options.html#welcome')) ?? (await context.newPage());
@@ -335,6 +344,7 @@ test('first run: the welcome page shows a brand icon for every app, never the br
   await expect(page.locator('.welcome-app')).toHaveCount(9);
   await expect(page.locator('.welcome-app img')).toHaveCount(0);
   await expect(page.locator('.welcome-preview-apps img')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('welcome.png') });
 });
 
 test('the new tab fits 1280x720 without scrolling or clipping', async ({ context, extension }, info) => {

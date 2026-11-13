@@ -94,14 +94,17 @@ function frameFor(ctx: Ctx, app: AppEntry): HTMLIFrameElement {
 
 /** If the frame was refused, or never checks in: say what happened and offer the ways out. */
 function watchFrame(ctx: Ctx, app: AppEntry, host: HTMLElement) {
+  // The card lies over the frame (inside the app bar it was clipped and sat under the frame):
+  // one at a time, so drop the one left by the app shown before.
+  framesHost.querySelector('.frame-help')?.remove();
   const started = Date.now();
   const check = () => {
     if (!host.isConnected || greeted.has(app.id)) return;
     const no = refused.has(app.id);
     if (!no && Date.now() - started < 12_000) return void setTimeout(check, 500);
-    host.querySelector('.frame-help')?.remove();
+    framesHost.querySelector('.frame-help')?.remove();
     const again = () => (greeted.delete(app.id), refused.delete(app.id), frames.get(app.id)?.el.remove(), frames.delete(app.id), void ctx.go('app', { app: app.id }));
-    host.append(
+    framesHost.append(
       h(
         'div',
         { class: 'frame-help' },
