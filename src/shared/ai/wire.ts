@@ -94,6 +94,9 @@ export function openaiDecoder(): Decoder {
 
 /** Thinking budgets in tokens for each effort. */
 export const ANTHROPIC_BUDGET: Partial<Record<Effort, number>> = { low: 2048, medium: 8192, high: 24576 };
+/** Claude 4.6 and later think adaptively and take an effort level; from 4.7 on a fixed thinking
+ *  budget is a 400. Claude 3.x and 4 to 4.5 (Haiku 4.5 too) still take the budget. */
+export const claudeAdaptive = (id: string) => !/claude-(3|2|instant)|claude-(opus|sonnet|haiku)-4(-[0-5])?(-\d{8})?$/.test(id);
 
 export function anthropicBody(req: TurnRequest): Record<string, unknown> {
   const msgs: { role: 'user' | 'assistant'; content: unknown[] }[] = [];
@@ -117,6 +120,17 @@ export function anthropicBody(req: TurnRequest): Record<string, unknown> {
   }
   const body: Record<string, unknown> = { model: req.model, max_tokens: 8192, system: req.system, messages: msgs, stream: true };
   if (req.tools.length) body.tools = req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema }));
+  if (claudeAdaptive(req.model)) {
+    // These think on their own, and thinking counts toward max_tokens: leave room for the answer.
+    body.max_tokens = 32000;
+    if (req.effort !== 'auto') {
+      // "Off" is the lowest effort: several of these models reject thinking: disabled.
+      body.output_config = { effort: req.effort === 'off' ? 'low' : req.effort };
+      // Summarized: the default returns empty thinking text, which reads as a long pause.
+      if (req.effort !== 'off') body.thinking = { type: 'adaptive', display: 'summarized' };
+    }
+    return body;
+  }
   const budget = ANTHROPIC_BUDGET[req.effort];
   if (budget) {
     body.thinking = { type: 'enabled', budget_tokens: budget };
@@ -186,6 +200,8 @@ export function anthropicDecoder(): Decoder {
       });
       return [
         { type: 'raw', data: raw.filter((b) => !(b.type === 'text' && !b.text)) },
+        // A safety decline arrives as a normal end with no text: say what happened.
+        ...(stop === 'refusal' ? [{ type: 'error' as const, message: 'Claude declined this request. Rephrase it, or choose another model.' }] : []),
         { type: 'done', stop: stop === 'tool_use' ? 'tools' : stop === 'max_tokens' ? 'length' : 'end', usage },
       ];
     },
