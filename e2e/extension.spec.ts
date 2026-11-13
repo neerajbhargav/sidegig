@@ -36,6 +36,8 @@ const test = base.extend<{ site: string; context: BrowserContext; extension: Ext
     const server = http.createServer((req, res) => {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const page = PAGES[url.pathname];
+      // No icon, quietly: a 404 here would log an error in every test page's console.
+      if (url.pathname === '/favicon.ico') return void res.writeHead(204).end();
       if (!page) return void res.writeHead(404).end();
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...page.headers }).end(page.html(url.searchParams));
     });
@@ -118,9 +120,21 @@ async function extensionErrors(context: BrowserContext, id: string): Promise<str
 }
 
 test('a fresh install, a page and two settings changes leave no errors on the extensions page', async ({ context, extension, site }) => {
+  // Nothing sidegig does may log an error either: not in the page it joins, not in its own pages
+  // (a daily probe for one browser used to log "net::ERR_FAILED chrome-extension://invalid/").
+  const consoleErrors: string[] = [];
+  context.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(`${new URL(m.page()?.url() ?? 'about:blank').pathname}: ${m.text()}`);
+  });
   const page = await context.newPage();
   await page.goto(`${site}/page`);
   await expect(page.locator('sidegig-rail')).toBeAttached();
+  for (const own of ['panel.html', 'options.html', 'newtab.html']) {
+    const p = await context.newPage();
+    await p.goto(`chrome-extension://${extension.id}/${own}`);
+    await p.waitForTimeout(1200);
+    await p.close();
+  }
   // The worker sets up its menus and rules at install, at start and after each save. Overlapping
   // runs used to collide ("Cannot create item with duplicate id ask-selection"): at install about
   // one run in three, so this check was red only some of the time before the fix.
@@ -141,7 +155,10 @@ test('a fresh install, a page and two settings changes leave no errors on the ex
     }
   });
   await page.waitForTimeout(1000);
-  expect(await extensionErrors(context, extension.id)).toEqual([]);
+  // Chrome's own note about its on-device model service, which automation switches off.
+  const ours = (list: string[]) => list.filter((m) => !m.includes('Unable to create a text session because the service is not running'));
+  expect(ours(await extensionErrors(context, extension.id))).toEqual([]);
+  expect(ours(consoleErrors)).toEqual([]);
 });
 
 test('on a page with no doctype (quirks mode) the rail and fixed headers still sit at the right edges', async ({ context, extension, site }, info) => {
@@ -252,7 +269,10 @@ test('a web page cannot embed drawer.html', async ({ context, extension, site })
   const page = await context.newPage();
   await page.goto(`${site}/embed?id=${extension.id}`);
   const probe = await (await page.locator('#probe').elementHandle())?.contentFrame();
-  await expect.poll(() => probe?.url()).toBe('chrome-error://chromewebdata/');
+  // What the frame holds, not the address the browser reports for it (empty since Chrome 157):
+  // the browser's "blocked" page, with no extension API in it.
+  await expect.poll(() => probe?.evaluate(() => location.href).catch(() => '')).toBe('chrome-error://chromewebdata/');
+  expect(await probe?.evaluate(() => typeof (globalThis as { chrome?: { runtime?: { id?: string } } }).chrome?.runtime?.id)).toBe('undefined');
   // The rail's own drawer, at its per-session address, loads on the same page.
   await drawerFrame(page);
 });
