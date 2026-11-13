@@ -11,6 +11,7 @@ import { type Ctx, send } from '../ctx.ts';
 import { NO_FRAME } from '../../shared/catalog.ts';
 import { keepsRunning } from '../../shared/defaults.ts';
 import { accountIndex, withAccount } from '../../shared/google.ts';
+import { isRestricted } from '../../shared/rules.ts';
 
 const SLEEP_MS = 30 * 60_000;
 const frames = new Map<string, { el: HTMLIFrameElement; lastShown: number; ready: boolean }>();
@@ -49,7 +50,12 @@ const refused = new Set<string>();
 addEventListener('message', (e) => {
   const d = e.data as { ns?: string; type?: string } | null;
   if (d?.ns !== 'sidegig-frame' || d.type !== 'hello') return;
-  for (const [id, f] of frames) if (f.el.contentWindow === e.source) greeted.add(id);
+  for (const [id, f] of frames) {
+    if (f.el.contentWindow !== e.source) continue;
+    greeted.add(id);
+    // A late hello (an app that rewrote its own document): it did load after all.
+    if (refused.delete(id)) framesHost.querySelector('.frame-help')?.remove();
+  }
 });
 
 function frameFor(ctx: Ctx, app: AppEntry): HTMLIFrameElement {
@@ -74,14 +80,16 @@ function frameFor(ctx: Ctx, app: AppEntry): HTMLIFrameElement {
     let retried = false;
     el.addEventListener('load', () => {
       frameReady(app.id);
-      if (!/^https:/.test(app.url)) return;
+      // No helper runs on extension stores: such an app can never say hello.
+      if (!/^https:/.test(app.url) || isRestricted(app.url)) return;
       setTimeout(() => {
         if (greeted.has(app.id) || frames.get(app.id)?.el !== el) return;
         // Still the error page after the retry: say so (watchFrame) instead of leaving it there.
         if (retried) return void refused.add(app.id);
         retried = true;
         void send({ type: 'clear-sw', url: app.url }).catch(() => undefined).finally(() => (el.src = app.url));
-      }, 500);
+        // Past the helper's 1.5 s repeat hello, for apps that rewrite their document.
+      }, 2000);
     });
     // Some apps never finish loading every resource: don't keep the splash up forever.
     setTimeout(() => frameReady(app.id), 12_000);
@@ -156,6 +164,8 @@ function accountPicker(app: AppEntry): HTMLElement {
   pick.addEventListener('change', async () => {
     if (pick.value === 'add') {
       pick.value = String(current);
+      // The list is kept for a while: ask again next time, so the new account shows up.
+      void send({ type: 'google-accounts', fresh: true }).catch(() => undefined);
       return void ext.tabs.create({ url: 'https://accounts.google.com/AddSession' });
     }
     const url = withAccount(app.url, Number(pick.value));
@@ -170,6 +180,8 @@ function accountPicker(app: AppEntry): HTMLElement {
     // A new account is a new load: clear the site's worker first, as the first load did.
     f.ready = false;
     greeted.delete(app.id);
+    refused.delete(app.id);
+    framesHost.querySelector('.frame-help')?.remove();
     void send({ type: 'clear-sw', url }).catch(() => undefined).finally(() => (f.el.src = url));
   });
   return pick;

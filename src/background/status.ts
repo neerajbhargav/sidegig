@@ -120,7 +120,9 @@ export async function gmailCard(url = 'https://mail.google.com/mail/u/0/'): Prom
 
 /** The Google accounts signed in to this browser, by their /u/N/ index: each inbox feed names its account. */
 let accounts: { at: number; list: { index: number; email: string }[] } | null = null;
-export async function googleAccounts(): Promise<{ index: number; email: string }[]> {
+export async function googleAccounts(fresh = false): Promise<{ index: number; email: string }[]> {
+  // fresh: forget the kept list (you are about to add an account); the next ask reads again.
+  if (fresh) return (accounts = null), [];
   if (accounts && Date.now() - accounts.at < 10 * 60_000) return accounts.list;
   const out: { index: number; email: string }[] = [];
   // One feed request per account (Google allows up to 10 sign-ins; 20 leaves room).

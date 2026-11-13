@@ -45,9 +45,18 @@ function aiApp(s: Settings): AppEntry | undefined {
 
 // One run at a time. A new worker and its install or startup event each ask for a run; two at
 // once raced between removing and creating the menus and rules ("duplicate id" errors).
-let syncing: Promise<void> = Promise.resolve();
+let syncing: Promise<void> | null = null;
+let again = false;
 function sync(): Promise<void> {
-  syncing = syncing.then(syncNow, syncNow);
+  // Requests that arrive during a run share one more run after it.
+  if (syncing) return (again = true), syncing;
+  syncing = (async () => {
+    do {
+      again = false;
+      await syncNow().catch(() => undefined);
+    } while (again);
+    syncing = null;
+  })();
   return syncing;
 }
 
@@ -365,7 +374,7 @@ ext.runtime.onMessage.addListener((msg: ToBackground, sender, sendResponse) => {
       mailThread(msg.mid).then(sendResponse, () => sendResponse(null));
       return true;
     case 'google-accounts':
-      googleAccounts().then(sendResponse, () => sendResponse([]));
+      googleAccounts(msg.fresh).then(sendResponse, () => sendResponse([]));
       return true;
     case 'edition-build':
       buildEdition().then(sendResponse, () => sendResponse(null));
