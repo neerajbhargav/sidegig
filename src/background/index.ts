@@ -43,7 +43,15 @@ function aiApp(s: Settings): AppEntry | undefined {
 
 // ---------------------------------------------------------------- sync
 
-async function sync(): Promise<void> {
+// One run at a time. A new worker and its install or startup event each ask for a run; two at
+// once raced between removing and creating the menus and rules ("duplicate id" errors).
+let syncing: Promise<void> = Promise.resolve();
+function sync(): Promise<void> {
+  syncing = syncing.then(syncNow, syncNow);
+  return syncing;
+}
+
+async function syncNow(): Promise<void> {
   cache = await loadSettings();
   void checkFavicons(cache.apps);
   await setSideTabs(await getLocal<number[]>('sideTabs', [])).catch(() => undefined);

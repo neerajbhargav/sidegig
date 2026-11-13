@@ -59,6 +59,11 @@ const test = base.extend<{ site: string; context: BrowserContext; extension: Ext
     const browser = context.browser();
     if (!browser) throw new Error('no browser for the persistent context');
     const cdp = await browser.newBrowserCDPSession();
+    // Developer mode first: only then does the browser keep the extension's errors (see "no errors" below).
+    const setup = await context.newPage();
+    await setup.goto('chrome://extensions');
+    await setup.evaluate(() => (chrome as unknown as { developerPrivate: { updateProfileConfiguration: (c: object) => Promise<void> } }).developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+    await setup.close();
     const started = context.waitForEvent('serviceworker');
     const { id } = await cdp.send('Extensions.loadUnpacked', { path: BUILD });
     const worker = await started;
@@ -98,6 +103,46 @@ async function railBox(context: BrowserContext, page: Page) {
   const [x1, , x2] = model.border;
   return { x1, x2 };
 }
+
+/** What chrome://extensions lists under Errors for the build (runtime and manifest). */
+async function extensionErrors(context: BrowserContext, id: string): Promise<string[]> {
+  const page = await context.newPage();
+  await page.goto('chrome://extensions');
+  const errors = await page.evaluate(async (id) => {
+    type Info = { runtimeErrors?: { message: string }[]; manifestErrors?: { message: string }[] };
+    const info = (await (chrome as unknown as { developerPrivate: { getExtensionInfo: (id: string) => Promise<Info> } }).developerPrivate.getExtensionInfo(id)) as Info;
+    return [...(info.runtimeErrors ?? []), ...(info.manifestErrors ?? [])].map((e) => e.message);
+  }, id);
+  await page.close();
+  return errors;
+}
+
+test('a fresh install, a page and two settings changes leave no errors on the extensions page', async ({ context, extension, site }) => {
+  const page = await context.newPage();
+  await page.goto(`${site}/page`);
+  await expect(page.locator('sidegig-rail')).toBeAttached();
+  // The worker sets up its menus and rules at install, at start and after each save. Overlapping
+  // runs used to collide ("Cannot create item with duplicate id ask-selection"): at install about
+  // one run in three, so this check was red only some of the time before the fix.
+  await extension.worker.evaluate(async () => {
+    const { settings } = (await chrome.storage.local.get('settings')) as { settings: { rail: { size: string }; savedAt: number } };
+    let n = 0;
+    const save = () => {
+      const next = { ...settings, rail: { ...settings.rail, size: n++ % 2 ? 'compact' : 'comfortable' }, savedAt: Date.now() + 1000 + n };
+      return Promise.all([chrome.storage.local.set({ settings: next }), chrome.storage.sync.set({ settings: next })]);
+    };
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    // Pairs of saves at a sweep of gaps: at some gap the second set-up run starts inside the first.
+    for (const gap of [5, 10, 15, 20, 30, 40, 50, 60, 80, 100, 130, 160]) {
+      await save();
+      await wait(gap);
+      await save();
+      await wait(250);
+    }
+  });
+  await page.waitForTimeout(1000);
+  expect(await extensionErrors(context, extension.id)).toEqual([]);
+});
 
 test('on a page with no doctype (quirks mode) the rail and fixed headers still sit at the right edges', async ({ context, extension, site }, info) => {
   expect(extension.id).toBeTruthy();
