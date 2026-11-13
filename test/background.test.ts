@@ -100,3 +100,12 @@ test('a new tab that isn’t sidegig’s opens desk.html, only when sidegig’s 
   assert.equal(takesNewTab('chrome://newtab/', false, 0), false, 'you turned sidegig’s new tab off');
   assert.equal(takesNewTab('https://example.com/', true, 0), false);
 });
+
+test('only a Chromium with no vendor brand gets the new tab takeover (never another extension’s new tab in Chrome)', async () => {
+  const { unbranded } = await import('../src/background/desk.ts');
+  assert.equal(unbranded(['Not A(Brand', 'Chromium']), true, 'Aside 154 and plain Chromium');
+  assert.equal(unbranded(['Chromium', 'Google Chrome', 'Not?A_Brand']), false);
+  assert.equal(unbranded(['Chromium', 'Microsoft Edge', 'Not_A Brand']), false);
+  assert.equal(unbranded(['Brave', 'Chromium', 'Not=A?Brand']), false);
+  assert.equal(unbranded([]), false, 'no brands (Firefox, Safari)');
+});
