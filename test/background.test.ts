@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRules, AUTH_HOSTS, MOBILE_UA } from '../src/background/dnr.ts';
+import { buildRules, museumRule, AUTH_HOSTS, MOBILE_UA } from '../src/background/dnr.ts';
 import { parseGmailFeed } from '../src/background/status.ts';
 import { isRestricted } from '../src/shared/rules.ts';
 import { appFromCatalog } from '../src/shared/defaults.ts';
@@ -91,6 +91,17 @@ test("frames the drawer opens from its random URL get the same rules as the exte
   const [mine, nav] = buildRules([appFromCatalog('claude')], [EXT, 'drawer-session-guid']);
   assert.deepEqual(mine.condition.initiatorDomains, [EXT, 'drawer-session-guid']);
   assert.ok(nav.condition.initiatorDomains!.includes('drawer-session-guid'));
+});
+
+// artic.edu answers 403 to a picture request that does not name its app (seen 2026-11-12: curl
+// and a real browser both failed; with the header, 200).
+test('museum rule: only sidegig’s own requests to the Art Institute name the app', () => {
+  const r = museumRule([EXT]);
+  assert.deepEqual(r.action.requestHeaders, [{ header: 'AIC-User-Agent', operation: 'set', value: 'sidegig (https://github.com/neerajbhargav/sidegig)' }]);
+  assert.deepEqual(r.condition.requestDomains, ['www.artic.edu']);
+  assert.deepEqual(r.condition.initiatorDomains, [EXT], 'never for requests a web page starts');
+  assert.ok(!r.condition.resourceTypes!.includes('main_frame' as any) && !r.condition.resourceTypes!.includes('sub_frame' as any));
+  assert.ok(!buildRules([appFromCatalog('claude')], [EXT]).some((x) => x.id === r.id), 'its id never collides with the frame rules');
 });
 
 test('a new tab that isn’t sidegig’s opens desk.html, only when sidegig’s new tab is on', async () => {

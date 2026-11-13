@@ -126,20 +126,22 @@ export interface Picture {
   contain?: boolean;
 }
 
+/** The photographer's name, kept once known. The first new tab with a picture waits for it only
+ *  a moment (the page is not drawn until the wallpaper is ready); a slow or dead host answers
+ *  in the background, for the next tab. */
 async function landscapeCredit(id: number): Promise<string | undefined> {
   const cache = await getLocal<Record<string, string>>('ntPhotoCredits', {});
   if (cache[id]) return cache[id];
-  try {
-    const info = await (await fetch(`https://picsum.photos/id/${id}/info`, { credentials: 'omit' })).json();
-    if (info?.author) {
+  const asked = fetch(`https://picsum.photos/id/${id}/info`, { credentials: 'omit', signal: AbortSignal.timeout(10_000) })
+    .then((r) => r.json())
+    .then(async (info) => {
+      if (!info?.author) return undefined;
       cache[id] = `Photo: ${info.author} on Unsplash`;
       await setLocal('ntPhotoCredits', cache);
       return cache[id];
-    }
-  } catch {
-    /* no credit then */
-  }
-  return undefined;
+    })
+    .catch(() => undefined);
+  return Promise.race([asked, new Promise<undefined>((done) => setTimeout(done, 300))]);
 }
 
 /** Collection rotation advances once per new tab, not on every re-render. */

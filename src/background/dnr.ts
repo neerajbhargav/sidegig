@@ -107,6 +107,20 @@ export function buildRules(apps: AppEntry[], extensionHosts: string[], sideTabs:
   return rules;
 }
 
+/**
+ * The Art Institute of Chicago serves its public-domain pictures (the Monuments wallpapers) only
+ * to apps that name themselves with this header, as its API terms ask. Only sidegig's own pages'
+ * requests to that one host carry it. A fixed id above the frame rules.
+ */
+export function museumRule(extensionHosts: string[]): Rule {
+  return {
+    id: 1000,
+    priority: 1,
+    action: { type: 'modifyHeaders' as chrome.declarativeNetRequest.RuleActionType, requestHeaders: [{ header: 'AIC-User-Agent', operation: 'set' as chrome.declarativeNetRequest.HeaderOperation, value: 'sidegig (https://github.com/neerajbhargav/sidegig)' }] },
+    condition: { resourceTypes: ['image', 'xmlhttprequest'] as chrome.declarativeNetRequest.ResourceType[], requestDomains: ['www.artic.edu'], initiatorDomains: extensionHosts },
+  };
+}
+
 let lastApps: AppEntry[] = [];
 let sideTabs: number[] = [];
 let drawerTabs: number[] = [];
@@ -130,6 +144,6 @@ export async function applyRules(apps: AppEntry[]): Promise<void> {
   const existing = await dnr.getSessionRules();
   await dnr.updateSessionRules({
     removeRuleIds: existing.map((r: Rule) => r.id),
-    addRules: buildRules(apps, hosts, sideTabs, drawerTabs),
+    addRules: [...buildRules(apps, hosts, sideTabs, drawerTabs), museumRule(hosts)],
   });
 }
