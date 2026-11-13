@@ -95,7 +95,7 @@ function appRow(app: AppEntry, i: number): HTMLElement {
     });
   const select = h(
     'select',
-    { class: 'text-input', onchange: (e: Event) => commit((x) => void (x.apps[i].openIn = (e.target as HTMLSelectElement).value as OpenIn)) },
+    { class: 'text-input', 'aria-label': `Where ${app.name} opens`, onchange: (e: Event) => commit((x) => void (x.apps[i].openIn = (e.target as HTMLSelectElement).value as OpenIn)) },
     OPEN_IN.map(([v, label]) => h('option', { value: v, selected: v === app.openIn }, label)),
   );
   // Each switch keeps its label beside it; they sit on their own line, so they never wrap apart.
