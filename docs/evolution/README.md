@@ -239,3 +239,10 @@ Commit `38baea7` on branch `fix/aside-live-report` (plus uncommitted work).
 Commit `cd7b4ea` on branch `fix/aside-live-report` (plus uncommitted work).
 
 <img src="2026-10-31-06-rail-docked-right-on-a-page-with-no-doct.jpg" width="49%" alt="Rail docked right on a page with no doctype (quirks mode, like Hacker News): at the window edge, fixed header ends at its strip">
+
+## 2026-11-12: The app help card lies over the frame, where it can be seen
+
+Commit `78f5549` on branch `product/publish-ready` (plus uncommitted work).
+
+<img src="2026-11-12-01-first-run-at-standard-screen-density-eve.jpg" width="49%" alt="First run at standard screen density: every app chip shows its brand icon (was nine blank globes)">
+<img src="2026-11-12-02-an-app-that-will-not-load-in-the-sidebar.jpg" width="49%" alt="An app that will not load in the sidebar: what happened, and Open in a tab, Reload, Open in a side window">
