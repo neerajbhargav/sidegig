@@ -1,12 +1,13 @@
 // Runs inside app sites (WhatsApp, Gmail, Claude, ...), both in normal tabs and
 // inside sidegig's panel. Three jobs:
 //   1. report unread counts parsed from the page title (for rail badges)
-//   2. for AI apps, type a prompt handed over from "Ask AI" into the input box
+//   2. for AI apps, type a prompt handed over from "Ask AI" into the input box,
+//      and take it out again on the next open if it was never sent
 //   3. right after you ask your AI for your interests (new tab edition), read
 //      back only that one JSON reply. Nothing else on the page is read, and
 //      only while that request is pending.
 import { ext } from '../shared/api.ts';
-import { loadSettings, onLocalChanged, getLocal } from '../shared/storage.ts';
+import { loadSettings, onLocalChanged, getLocal, setLocal } from '../shared/storage.ts';
 import { IMPORT_MARKER, parseImport } from '../shared/edition/profile.ts';
 import { catalogByHost } from '../shared/catalog.ts';
 import { parseBadge } from '../shared/badge.ts';
@@ -80,10 +81,49 @@ export function insertText(el: HTMLElement, text: string): boolean {
   return el.innerText.includes(probe);
 }
 
+/** Empty the composer (the site saves that as its draft, as it saved the prompt). */
+function clearText(el: HTMLElement) {
+  el.focus();
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, '');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+  document.getSelection()?.selectAllChildren(el);
+  document.execCommand('delete');
+}
+
+const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
+const composerText = (el: HTMLElement) => flat(el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement ? el.value : el.innerText);
+
+/**
+ * AI sites keep unsent text as a draft and bring it back on every later open, so a
+ * prompt sidegig typed and you never sent showed up each time you opened the app.
+ * On a plain open, take it out again, but only if the composer still holds exactly
+ * that prompt: anything you typed or changed stays.
+ */
+async function clearLeftover(inputs: string[]) {
+  const left = await getLocal<{ host: string; text: string } | null>('aiTyped', null);
+  if (!left || left.host !== host) return;
+  const el = await waitFor(inputs);
+  if (!el) return;
+  // The site restores its draft a moment after the composer appears.
+  for (let i = 0; i < 16; i++) {
+    if (composerText(el) === flat(left.text)) {
+      clearText(el);
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  await setLocal('aiTyped', null);
+}
+
 async function deliver(p: PendingPrompt, inputs: string[], sendSel: string[]) {
   const el = await waitFor(inputs);
   if (!el) return;
   const ok = insertText(el, p.text);
+  if (ok) await setLocal('aiTyped', { host, text: p.text });
   if (ok && p.autoSend) {
     setTimeout(() => {
       const btn = findFirst(sendSel) as HTMLButtonElement | null;
@@ -128,8 +168,11 @@ async function main() {
     const tryClaim = async () => {
       const p = (await send({ type: 'ai-claim' }).catch(() => null)) as PendingPrompt | null;
       if (p) await deliver(p, cat.aiInput!, cat.aiSend ?? []);
+      return !!p;
     };
-    void tryClaim();
+    void tryClaim().then((asked) => {
+      if (!asked) void clearLeftover(cat.aiInput!);
+    });
     onLocalChanged('aiPending', (v) => {
       const p = v as PendingPrompt | null;
       if (p && p.host === host && document.visibilityState === 'visible') void tryClaim();

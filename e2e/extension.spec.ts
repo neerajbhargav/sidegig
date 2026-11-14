@@ -419,6 +419,39 @@ test('My corner: Import from X reads the bookmarks page as it scrolls, once per 
   await expect(corner.locator('.ed-row')).toHaveCount(3);
 });
 
+test('a prompt typed by Ask and not sent is gone when the AI app opens again; your own draft stays', async ({ context, extension }) => {
+  // A stand-in for claude.ai that keeps an unsent draft, as Claude, ChatGPT and Gemini do:
+  // the owner saw every later open of the app come up with sidegig's old prompt in it.
+  await context.route('https://claude.ai/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>Claude</title><textarea id="c"></textarea><button aria-label="Send message">Send</button><script>
+        const c = document.getElementById('c');
+        c.addEventListener('input', () => localStorage.setItem('draft', c.value));
+        setTimeout(() => { c.value = localStorage.getItem('draft') || ''; }, 300);
+      </script>`,
+    }),
+  );
+  const prompt = 'Summarize this page and point out anything I should pay attention to.\n\nTitle: New Tab\nURL: chrome://newtab/';
+  // Every Ask path (rail, panel, menu, shortcut, new tab, edition) hands over through aiPending.
+  await extension.worker.evaluate((text) => chrome.storage.local.set({ aiPending: { id: 'p_1', appId: 'claude', host: 'claude.ai', text, autoSend: false, created: Date.now() } }), prompt);
+  const page = await context.newPage();
+  await page.goto('https://claude.ai/new');
+  const composer = page.locator('#c');
+  await expect(composer).toHaveValue(prompt);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('draft'))).toBe(prompt);
+  // A plain open: no Ask.
+  await page.goto('https://claude.ai/new');
+  await page.waitForTimeout(2500);
+  await expect(composer).toHaveValue('');
+  // Text you typed yourself is yours: it stays.
+  await composer.fill('my own words');
+  await composer.dispatchEvent('input');
+  await page.goto('https://claude.ai/new');
+  await page.waitForTimeout(2500);
+  await expect(composer).toHaveValue('my own words');
+});
+
 test('the new tab fits 1280x720 without scrolling or clipping', async ({ context, extension }, info) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extension.id}/newtab.html`);
