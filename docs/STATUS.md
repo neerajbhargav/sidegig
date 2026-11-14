@@ -1,11 +1,17 @@
 # sidegig status and handoff
 
-Last updated: 2026-11-14 16:48 (branch `feature/my-corner`; not merged or pushed. Next work is `docs/PLAN-2026-11-14.md`).
+Last updated: 2026-11-14 17:05 (branch `fix/phase1-prompts-aside` from `feature/my-corner`; not merged or pushed. Phase 1 items 1a and 1b of `docs/PLAN-2026-11-14.md` done; 1c needs the owner's answer).
 Update this file when you stop work. Keep "Where work stopped" true.
 History: [CHANGELOG.md](../CHANGELOG.md) (regenerated on `main` after each merge) and [evolution](evolution/README.md) (screenshots of every milestone).
 Full build-session transcript, owner requests verbatim, and test tools: `context/README.md` (local only, not in git).
 
 ## Where work stopped
+
+**Phase 1 of the plan, 2026-11-14 (branch `fix/phase1-prompts-aside`; Claude Code worker):**
+- **1a "every AI app is prefilled with a prompt"** (`06dd02b`). Cause (plan hypothesis 1): AI sites keep unsent composer text as a draft. With auto-send off, sidegig typed its prompt and left it, and the site restored it on every later open. Seen in his Aside: Claude restores an unsent draft after a reload; ChatGPT's stored draft was exactly sidegig's edition import prompt. Fix in `src/content/bridge.ts`, where every Ask path ends: it remembers the prompt it typed (`aiTyped`) and, on the next plain open of that app, clears the composer only if it still holds exactly that prompt. e2e "a prompt typed by Ask and not sent is gone..." red before, green after. Live on real Claude: panel Ask typed the prompt; the next plain open (panel and tab) was empty. Hypothesis 2 (a plain open claims a pending prompt within 90 s) was not observed and is not changed.
+- **1b "in Aside switching to AI does not pick up its default harness and chats"** (`d1b8811`). Two causes: no Aside detection since `d4d7acb`, and "Ask on Aside" used `tabs.update` to Aside's page, which the browser blocks (`ERR_BLOCKED_BY_CLIENT`, another extension's page). Fix: `desk.ts` stores `browserAi.aside` when Aside shows its own new tab (no probe, no console error); `ntai.ts` opens an extension-page assistant with `tabs.create` and closes the new tab. Unit test `test/desk.test.ts` red before, green after. Live: Ask lists Aside first; it opens Aside's "New Chat - Chats" page with his chat list.
+- Not verified: Gemini and ChatGPT clearing live (ChatGPT's session in Aside has expired; Gemini had no draft); Chrome (only the e2e ran there). The old in-page list of AI chats from browser history was removed on purpose in `67c07ab`; not restored. With a question typed, "Ask on Aside" copies it but the "paste it" hint is lost with the closed tab. "Use Aside's new tab" on the first-run card still uses `tabs.update` to Aside's page and is likely blocked the same way (not tested).
+- Checks: typecheck, lint, 217 unit tests, 18 e2e (Chrome), all pass.
 
 **Owner's verdict on the loaded build, 2026-11-14 16:47, and the plan:** "not working as intended on aside and chrome, does not feel premium, for you page and corner look boring and soul less, the new tab page is cluttered, sidebar does not work as intended, every AI app is prefilled with a prompt, in aside switching to AI does not pick up it's default harness and chats". He then asked for a plan only; an Opus 5.5 worker executes it. The plan is [PLAN-2026-11-14.md](PLAN-2026-11-14.md): two named bugs first (prefilled prompts; Aside's own assistant lost when the Aside probe was removed in `d4d7acb`), then fewer defaults, then a design pass from his X bookmarks with the `hallmark` skill, then a `stageshow` demo. Nothing in it is built.
 
