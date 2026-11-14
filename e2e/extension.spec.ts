@@ -236,7 +236,14 @@ test('while the browser sidebar shows sidegig, hovering the edge does not bring 
   // Control: once the panel closes, the same hover brings the rail in.
   await extension.worker.evaluate(() => chrome.storage.local.set({ panelOpen: {} }));
   await hoverEdge();
-  expect(await page.evaluate(() => (document.querySelector('sidegig-rail') as HTMLElement).dataset.open)).toBe('');
+  const isOpen = () => page.evaluate(() => 'open' in (document.querySelector('sidegig-rail') as HTMLElement).dataset);
+  expect(await isOpen()).toBe(true);
+  // Leave from the top of the edge, above the rail's own box, never crossing it: it must close
+  // (site sweep, 2026-11-12: it stayed open until Escape or a click).
+  await page.mouse.move(edge, 5);
+  await page.mouse.move(640, 5);
+  await page.mouse.move(640, 300);
+  await expect.poll(isOpen, { timeout: 3000 }).toBe(false);
 });
 
 test('the drawer opens and closes over the private channel; the page sees no messages', async ({ context, extension, site }, info) => {

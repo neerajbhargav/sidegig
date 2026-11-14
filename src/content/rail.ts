@@ -225,12 +225,13 @@ class Rail {
   private build() {
     if (this.built) return;
     this.built = true;
-    this.renderRail();
-    void getLocal<Record<string, number>>('badges', {}).then((b) => this.setBadges(b));
-    void Promise.all([getLocal<string[]>('favMissing', []), getLocal<Record<string, IconFit>>('iconFit', {})]).then(([m, f]) => {
+    // Know which icons the browser lacks before the first draw: drawing them as site icons first
+    // made requests that some pages refuse (and log), only to redraw them as bundled logos.
+    void Promise.all([getLocal<string[]>('favMissing', []), getLocal<Record<string, IconFit>>('iconFit', {}), getLocal<Record<string, number>>('badges', {})]).then(([m, f, b]) => {
       this.favMissing = new Set(m);
       this.iconFit = f;
-      if (m.length || Object.keys(f).length) this.renderRail();
+      this.renderRail();
+      this.setBadges(b);
     });
     void this.refreshNews();
   }
@@ -683,9 +684,23 @@ class Rail {
 
   private listen() {
     let raf = 0;
-    document.addEventListener(
+    let away = false;
+    // On window, in the capture phase: some pages (Google Maps) stop mouse events before they reach document.
+    window.addEventListener(
       'mousemove',
       (e) => {
+        // Open on hover: leaving without ever crossing the rail (it is shorter than the window,
+        // and slides in after the pointer may be gone) used to leave it open for good.
+        if (this.open && !this.docked) {
+          const over = this.atEdge(e.clientX, this.s.rail.hotZone) || e.composedPath().includes(this.host);
+          if (over) {
+            away = false;
+            clearTimeout(this.hideTimer);
+          } else if (!away) {
+            away = true;
+            this.scheduleHide();
+          }
+        }
         if (raf) return;
         raf = requestAnimationFrame(() => {
           raf = 0;
@@ -703,7 +718,7 @@ class Rail {
           }
         });
       },
-      { passive: true },
+      { passive: true, capture: true },
     );
     this.shell.addEventListener('pointerenter', () => clearTimeout(this.hideTimer));
     this.shell.addEventListener('pointerleave', () => this.scheduleHide());
