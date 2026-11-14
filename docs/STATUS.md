@@ -1,6 +1,6 @@
 # sidegig status and handoff
 
-Last updated: 2026-11-12 22:26 (branch `product/publish-ready`, 15 commits on v0.4.4, not merged, not pushed; a site sweep of the rail is still running).
+Last updated: 2026-11-14 15:31 (branch `product/publish-ready`, 20 commits on v0.4.4, not merged, not pushed; the owner says the product felt cluttered: open question below).
 Update this file when you stop work. Keep "Where work stopped" true.
 History: [CHANGELOG.md](../CHANGELOG.md) (regenerated on `main` after each merge) and [evolution](evolution/README.md) (screenshots of every milestone).
 Full build-session transcript, owner requests verbatim, and test tools: `context/README.md` (local only, not in git).
@@ -18,7 +18,9 @@ Full build-session transcript, owner requests verbatim, and test tools: `context
 - **Claude models** (`wire.ts`): Claude 4.6 and later get adaptive thinking plus `output_config.effort`; the old fixed budget is a 400 there and was silently retried without effort. A refusal shows a message. Not run against the live API (no key).
 - **Chrome 157** reports an empty address for a blocked frame: "a web page cannot embed drawer.html" failed on untouched `main`. The boundary holds (blocked page, no extension API); the test now checks that.
 - A code review of the branch found five more defects, all fixed (`1a9ed07`).
-- Checks: typecheck, lint, 210 unit tests, 15 e2e in Google Chrome 157 and in Playwright's Chromium 153 (what CI uses).
+- **Site sweep of the rail (subagent, v0.4.4 zip, headless Chrome 157, 24 sites, 16 testable; 8 hit bot walls):** 14 of 16 clean when docked. Fixed from it (`26c5031`): the hover rail stayed open when the pointer left without crossing it; it never opened on Google Maps (the page stops mouse events; the listener is now on window, capture phase; re-checked live: opens); sideways scrolling from 100vw content when docked (Notion, Figma, NYTimes; re-checked live: clipped). **Still open from it:** content centred on the window is cut by up to half the dock width on Figma and NYTimes (viewport units ignore the dock); NYTimes' sticky mini-nav is shifted when docked left; in hover mode an iframe at the page edge (BBC's consent box) swallows the pointer, so the rail does not open until it is gone; the rail's grain is refused by strict-CSP pages (one console line, no grain there); with the drawer open a page narrower than its min-width loses its right edge (Amazon). Load cost measured: about 10 to 75 ms per page.
+- **Owner, 2026-11-14, on why he removed it on 11-01:** "the version that existed and built felt cluttered and had bugs and didn't work as expected". The bugs are the work above. The clutter is not addressed yet: ask which surface, then cut defaults (Key decisions apply).
+- Checks: typecheck, lint, 210 unit tests, 15 e2e in Google Chrome 157 (Playwright's Chromium 153 passed before the last commit).
 - **Checked without a model call:** every Codex CLI command and flag the bridge uses exists in Codex 0.166, and its model catalog parses (9 models). The real ChatGPT-plan chat is still unrun.
 - **Not reproduced:** overflowing podcast cards in For you (12 real cards at 1280 and 1440 px, none overflow). **Left as is:** Search everything can list a tab with a long address for an unrelated query; the rail's grain is blocked by some sites' CSP.
 
