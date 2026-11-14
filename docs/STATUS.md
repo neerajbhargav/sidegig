@@ -1,11 +1,13 @@
 # sidegig status and handoff
 
-Last updated: 2026-11-14 15:56 (branch `feature/my-corner`, on top of `product/publish-ready`; neither is merged or pushed).
+Last updated: 2026-11-14 16:48 (branch `feature/my-corner`; not merged or pushed. Next work is `docs/PLAN-2026-11-14.md`).
 Update this file when you stop work. Keep "Where work stopped" true.
 History: [CHANGELOG.md](../CHANGELOG.md) (regenerated on `main` after each merge) and [evolution](evolution/README.md) (screenshots of every milestone).
 Full build-session transcript, owner requests verbatim, and test tools: `context/README.md` (local only, not in git).
 
 ## Where work stopped
+
+**Owner's verdict on the loaded build, 2026-11-14 16:47, and the plan:** "not working as intended on aside and chrome, does not feel premium, for you page and corner look boring and soul less, the new tab page is cluttered, sidebar does not work as intended, every AI app is prefilled with a prompt, in aside switching to AI does not pick up it's default harness and chats". He then asked for a plan only; an Opus 5.5 worker executes it. The plan is [PLAN-2026-11-14.md](PLAN-2026-11-14.md): two named bugs first (prefilled prompts; Aside's own assistant lost when the Aside probe was removed in `d4d7acb`), then fewer defaults, then a design pass from his X bookmarks with the `hallmark` skill, then a `stageshow` demo. Nothing in it is built.
 
 **My corner, version 1, 2026-11-14 (owner: "feature add: my corner - display everything bookmarked from the internet, like X, instagram, articles etc, where ever and whatever that needs to be saved will be saved here and organized with BYOK or subscription"; then "both for you and corner exist"; branch `feature/my-corner`):** a third page on the new tab, beside Desk and For you.
 - Save: right-click a page, post or link and choose "Save to My corner" (the old "Save to your reading list" item, now always present), or paste a link on the page. Saves are the same store as For you's Saved shelf (`edSaved`), so both show them.
