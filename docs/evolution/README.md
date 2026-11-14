@@ -246,3 +246,9 @@ Commit `78f5549` on branch `product/publish-ready` (plus uncommitted work).
 
 <img src="2026-11-12-01-first-run-at-standard-screen-density-eve.jpg" width="49%" alt="First run at standard screen density: every app chip shows its brand icon (was nine blank globes)">
 <img src="2026-11-12-02-an-app-that-will-not-load-in-the-sidebar.jpg" width="49%" alt="An app that will not load in the sidebar: what happened, and Open in a tab, Reload, Open in a side window">
+
+## 2026-11-14: My corner: one page for everything saved from the web, sorted by your model
+
+Commit `bbf2da2` on branch `feature/my-corner` (plus uncommitted work).
+
+<img src="2026-11-14-01-my-corner-saves-from-x-youtube-and-insta.jpg" width="49%" alt="My corner: saves from X, YouTube and Instagram, sorted into topics by the connected model">

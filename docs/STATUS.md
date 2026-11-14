@@ -1,11 +1,19 @@
 # sidegig status and handoff
 
-Last updated: 2026-11-14 15:31 (branch `product/publish-ready`, 20 commits on v0.4.4, not merged, not pushed; the owner says the product felt cluttered: open question below).
+Last updated: 2026-11-14 15:38 (branch `feature/my-corner`, on top of `product/publish-ready`; neither is merged or pushed).
 Update this file when you stop work. Keep "Where work stopped" true.
 History: [CHANGELOG.md](../CHANGELOG.md) (regenerated on `main` after each merge) and [evolution](evolution/README.md) (screenshots of every milestone).
 Full build-session transcript, owner requests verbatim, and test tools: `context/README.md` (local only, not in git).
 
 ## Where work stopped
+
+**My corner, version 1, 2026-11-14 (owner: "feature add: my corner - display everything bookmarked from the internet, like X, instagram, articles etc, where ever and whatever that needs to be saved will be saved here and organized with BYOK or subscription"; then "both for you and corner exist"; branch `feature/my-corner`):** a third page on the new tab, beside Desk and For you.
+- Save: right-click a page, post or link and choose "Save to My corner" (the old "Save to your reading list" item, now always present), or paste a link on the page. Saves are the same store as For you's Saved shelf (`edSaved`), so both show them.
+- Show: grouped by source (X, Instagram, YouTube, Reddit, LinkedIn, TikTok, GitHub, or the site's host) or by topic.
+- Organize: "Sort with your model" sends the titles (not the pages) of the newest 200 saves to the model picked in chat (API key, OpenRouter or the ChatGPT plan) and stores the group it returns per save. Titles are treated as outside text.
+- Logic and tests: `src/shared/corner.ts`, `test/corner.test.ts`; view `src/ui/views/corner.ts`; e2e "My corner" with a stand-in model. The page switch is now sized by its tab count.
+- **Not built:** importing the bookmarks already inside X or Instagram (neither has a free API; it would mean reading the owner's bookmarks page in his signed-in browser, fragile on X and against Instagram's terms as far as known: owner to decide); editing a group by hand; thumbnails; a save button on the rail. Sorting was run only against the stand-in model, not a real one.
+- "Subscription" was read as the owner's own AI subscription, not a paid sidegig plan (Key decision: free). Not confirmed by the owner.
 
 **Publish-readiness pass, 2026-11-12 (owner: "make it a working product that I can publish"; branch `product/publish-ready`, not merged, not pushed; Claude Code session):** nothing had changed in the repo since v0.4.4. Found and fixed, each with a test that failed first unless noted:
 - **Why sidegig kept vanishing from the owner's browser.** Chromium marks an extension installed over the DevTools protocol (`INSTALLED_VIA_CDP`) and removes it at the next start (source read; reproduced in Chrome 157: the record is on disk at exit and gone after the next launch). Every agent install went that way. AGENTS.md now forbids it. The 2026-11-01 11:39 removal of the owner's own Load unpacked install was different: Aside was running (its daemon log shows no restart) and the extension's storage was deleted, which is what the Remove button does. The owner confirmed on 2026-11-12 that he removed it himself, so nothing in Aside or Chromium removes a normal install. sidegig is **not installed in Aside now**.
