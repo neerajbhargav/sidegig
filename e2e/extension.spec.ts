@@ -354,6 +354,42 @@ test('first run: the welcome page shows a brand icon for every app, never the br
   await page.screenshot({ path: info.outputPath('welcome.png') });
 });
 
+test('My corner: saves show by source, and the connected model sorts them into topics', async ({ context, extension }, info) => {
+  // A stand-in for the model provider: one model, and an answer that groups the three saves.
+  await context.route('https://api.openai.com/**', (route) => {
+    if (route.request().url().endsWith('/v1/models')) return route.fulfill({ json: { data: [{ id: 'gpt-fixture' }] } });
+    const say = (content: string) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`;
+    return route.fulfill({ contentType: 'text/event-stream', body: `${say('{"1": "Cooking", "2": "Space", ')}${say('"3": "Space"}')}data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n` });
+  });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extension.id}/newtab.html`);
+  await page.evaluate(async () => {
+    await chrome.storage.local.set({ ntChoiceMade: true, aiKeys: { openai: 'fixture-key' } });
+    // Saved the way the right-click menu and the paste box save.
+    for (const [url, title] of [['https://x.com/NASA/status/1', 'Artemis rollout photos'], ['https://www.youtube.com/watch?v=1', 'How rockets land'], ['https://www.instagram.com/p/abc/', 'Sourdough in a dutch oven']]) {
+      await chrome.runtime.sendMessage({ type: 'save-link', url, title });
+      // One save at a time, as a person saves: wait until it is stored.
+      for (let i = 0; i < 50 && !(((await chrome.storage.local.get('edSaved')).edSaved ?? []) as { url: string }[]).some((x: { url: string }) => x.url === url); i++) await new Promise((done) => setTimeout(done, 50));
+    }
+  });
+  await page.reload();
+  await page.getByRole('tab', { name: 'My corner' }).click();
+  const corner = page.locator('.corner');
+  await expect(corner.locator('.ed-row')).toHaveCount(3);
+  await expect(corner.locator('.ed-sec h3')).toHaveText(['Instagram 1', 'YouTube 1', 'X 1']);
+  await corner.getByRole('button', { name: 'Sort with your model' }).click();
+  await expect(corner.locator('.ed-sec h3')).toHaveText(['Space 2', 'Cooking 1']);
+  await expect(corner.getByRole('status')).toHaveText('Sorted 3 saves.');
+  // The switch highlights the tab that is open (it was sized for two tabs).
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => { const seg = document.querySelector('.nt-pages') as HTMLElement; const tab = seg.querySelector('[aria-selected="true"]') as HTMLElement; const pill = getComputedStyle(seg, '::before'); const left = seg.getBoundingClientRect().left + Number.parseFloat(pill.left) + new DOMMatrix(pill.transform).m41; const t = tab.getBoundingClientRect(); return { off: Math.abs(left + Number.parseFloat(pill.width) / 2 - (t.left + t.width / 2)) < 2, tab: tab.textContent }; })).toEqual({ off: true, tab: 'My corner' });
+  await page.screenshot({ path: info.outputPath('corner.png') });
+  // Paste a link: it joins the list, unsorted.
+  await corner.getByLabel('Link to save').fill('https://example.com/article');
+  await corner.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(corner.locator('.ed-row')).toHaveCount(4);
+});
+
 test('the new tab fits 1280x720 without scrolling or clipping', async ({ context, extension }, info) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extension.id}/newtab.html`);

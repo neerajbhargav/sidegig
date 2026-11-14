@@ -88,7 +88,7 @@ async function setupMenus(s: Settings) {
   menus.create({ id: 'ask-assistant', title: 'Ask the sidegig Assistant about "%s"', contexts: ['selection'] });
   menus.create({ id: 'add-stack', title: 'Add to sidegig stacks', contexts: ['page', 'link'] });
   menus.create({ id: 'link-window', title: 'Open link in a sidegig mini window', contexts: ['link'] });
-  if (s.edition.enabled) menus.create({ id: 'save-edition', title: 'Save to your reading list', contexts: ['page', 'link'] });
+  menus.create({ id: 'save-edition', title: 'Save to My corner', contexts: ['page', 'link'] });
 }
 
 async function registerBridge(s: Settings) {
@@ -373,6 +373,9 @@ ext.runtime.onMessage.addListener((msg: ToBackground, sender, sendResponse) => {
     case 'mail-thread':
       mailThread(msg.mid).then(sendResponse, () => sendResponse(null));
       return true;
+    case 'save-link':
+      void saveLink(msg.url, msg.title);
+      return false;
     case 'google-accounts':
       googleAccounts(msg.fresh).then(sendResponse, () => sendResponse([]));
       return true;

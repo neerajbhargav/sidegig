@@ -14,6 +14,7 @@ import { type Ctx, openOptions } from '../ctx.ts';
 import { createSearch } from './search.ts';
 import { shortCredit } from '../../shared/ntdata.ts';
 import { editionSection } from './edition.ts';
+import { cornerSection } from './corner.ts';
 import { aiParts } from './ntai.ts';
 import { todoSection, launcherEl, voiceButton } from './ntwidgets.ts';
 import { bookmarkShelf, calendarCard, greetingLine, notesCard, pomodoroCard, timeBlock, weatherCard } from './ntdash.ts';
@@ -365,11 +366,14 @@ export async function newtabView(ctx: Ctx): Promise<HTMLElement> {
   const ai = aiOn ? await aiParts(ctx, () => void setMode('home')) : null;
   const searchGo = h('button', { type: 'button', class: 'ask-go round', title: 'Search', 'aria-label': 'Search', onclick: () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) }, ico('forward', 20));
   const feedOn = w.feed && ctx.settings.edition.enabled;
-  let page: 'desk' | 'edition' = 'desk';
-  try { if (sessionStorage.getItem('sidegig.page') === 'edition' && feedOn) page = 'edition'; } catch { /* optional preference */ }
-  const pages = segmented<'desk' | 'edition'>('New tab pages', [['desk', 'Desk', ''], ['edition', 'For you', '']], page, (p) => setPage(p));
+  type Page = 'desk' | 'edition' | 'corner';
+  let page: Page = 'desk';
+  try {
+    const last = sessionStorage.getItem('sidegig.page');
+    if (last === 'corner' || (last === 'edition' && feedOn)) page = last;
+  } catch { /* optional preference */ }
+  const pages = segmented<Page>('New tab pages', [['desk', 'Desk', ''], ...(feedOn ? [['edition', 'For you', ''] as [Page, string, string]] : []), ['corner', 'My corner', '']], page, (p) => setPage(p));
   pages.el.classList.add('nt-pages');
-  pages.el.hidden = !feedOn;
   const feedToggle = h(
     'button',
     {
@@ -409,15 +413,25 @@ export async function newtabView(ctx: Ctx): Promise<HTMLElement> {
     editionReady = undefined;
     if (!signal.aborted) feedHost.replaceChildren(h('p', {}, 'For you could not load.'), h('button', { class: 'btn', type: 'button', onclick: () => void loadEdition() }, 'Try again'));
   });
-  function setPage(next: 'desk' | 'edition') {
+  // My corner: everything you saved, on its own page.
+  const cornerHost = h('div', { class: 'nt-feed nt-card', hidden: page !== 'corner' });
+  let cornerReady = false;
+  const loadCorner = () => {
+    if (cornerReady) return;
+    cornerReady = true;
+    cornerHost.replaceChildren(cornerSection(ctx));
+  };
+  function setPage(next: Page) {
     dispatchEvent(new Event('nt-widget-dismiss'));
     page = next;
     try { sessionStorage.setItem('sidegig.page', next); } catch { /* optional preference */ }
     root.dataset.page = next;
     pages.set(next);
-    dash.hidden = next === 'edition';
+    dash.hidden = next !== 'desk';
     feedHost.hidden = next !== 'edition';
+    cornerHost.hidden = next !== 'corner';
     if (next === 'edition') void loadEdition();
+    if (next === 'corner') loadCorner();
     window.scrollTo(0, 0);
     if (next === 'desk') requestAnimationFrame(() => dispatchEvent(new Event('resize')));
   }
@@ -437,7 +451,7 @@ export async function newtabView(ctx: Ctx): Promise<HTMLElement> {
   push('calculator', 'Calculator', w.calculator ? calculatorCard() : null, { expandable: true, remove: off((s) => void (s.newtab.widgets.calculator = false)) });
   const grid = widgetGrid(ctx, items);
   const choice = await choiceCard(browser);
-  const dash = h('div', { class: 'nt-dash', hidden: page === 'edition' }, choice ? h('div', { class: 'nt-choice-float' }, choice) : null, grid.el);
+  const dash = h('div', { class: 'nt-dash', hidden: page !== 'desk' }, choice ? h('div', { class: 'nt-choice-float' }, choice) : null, grid.el);
 
   const setMode = async (m: Mode) => {
     if (!aiOn) m = 'home';
@@ -457,7 +471,7 @@ export async function newtabView(ctx: Ctx): Promise<HTMLElement> {
   if (wall) root.append(wall);
   const arrange = h('button', { type: 'button', class: 'nt-gear', title: 'Arrange widgets', 'aria-label': 'Arrange widgets', onclick: () => grid.edit(!grid.editing()) }, ico('arrange', 20));
   root.dataset.page = page;
-  root.append(h('div', { class: 'nt-grain', 'aria-hidden': 'true' }), h('div', { class: 'nt-page' }, topBar(ctx, cz.button, wall, arrange, pages.el), dash, feedHost), cz.panel);
+  root.append(h('div', { class: 'nt-grain', 'aria-hidden': 'true' }), h('div', { class: 'nt-page' }, topBar(ctx, cz.button, wall, arrange, pages.el), dash, feedHost, cornerHost), cz.panel);
   if (ai) root.append(ai.chat.view);
   root.dataset.mode = mode;
   document.documentElement.dataset.mode = mode;
@@ -499,6 +513,7 @@ export async function newtabView(ctx: Ctx): Promise<HTMLElement> {
     feedHost.querySelector('.ed')?.dispatchEvent(new CustomEvent('ed-select', { detail: tab }));
   }, { signal });
   if (page === 'edition') void loadEdition();
+  if (page === 'corner') loadCorner();
 
   // Clear widgets read the wallpaper behind them to stay readable.
   keepReadable(root, wall, n.panels === 'clear', signal);

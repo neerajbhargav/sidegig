@@ -345,6 +345,8 @@ a.chip { display: inline-flex; align-items: center; color: var(--m-fg-muted); }
 .ed-list { display: flex; flex-direction: column; gap: calc(2px * var(--ui-s, 1)); margin-top: 0.75rem; }
 .ed-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem; border-radius: var(--m-radius); }
 .ed-row:hover { background: var(--m-hover); }
+.corner-add { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.corner-add .text-input { flex: 1; min-width: 0; }
 .ed-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(2px * var(--ui-s, 1)); }
 .ed-row .ed-title { -webkit-line-clamp: 1; font-size: var(--t-3); }
 .ed-thumb { flex: none; width: 3.5rem; height: 2.5rem; border-radius: var(--r-1); object-fit: cover; background: var(--m-surface2); }
@@ -2359,7 +2361,7 @@ html[data-look] .nt2 .nt-key:hover .nt-cap, button.fig:hover svg { transform: no
 @media (max-width: 600px) { .shelf-add { grid-template-columns: minmax(0, 1fr); } }
 
 /* Desk and For you are separate pages, with the same quiet surfaces. */
-.nt-pages { flex: none; width: 12rem; margin-left: 1.25rem; }
+.nt-pages { flex: none; width: calc(7rem * var(--n, 2)); margin-left: 1.25rem; }
 .nt-pages button { white-space: nowrap; }
 .nt-pages[hidden], .nt-feed[hidden], .nt-dash[hidden] { display: none !important; }
 html[data-look] .nt2 .nt-feed:not(:empty) { max-width: 76rem; margin: 1rem auto 0; padding: clamp(1rem, 2vw, 1.75rem); background: var(--c-card); border: 1px solid var(--c-line); box-shadow: none; }
