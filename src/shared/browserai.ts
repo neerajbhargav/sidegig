@@ -100,7 +100,7 @@ export const PROVIDERS: Record<string, AiProvider> = {
 export interface BrowserInfo {
   brands: string[];
   brave?: boolean;
-  /** Aside's agent extension answered. */
+  /** Aside showed its own new tab (it answers no probe). */
   aside?: boolean;
   /** Arc paints its space colours into pages as --arc-palette-* variables. */
   arc?: boolean;

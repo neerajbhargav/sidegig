@@ -27,8 +27,7 @@ let cached: Promise<DetectedBrowser> | null = null;
 export function detectBrowser(): Promise<DetectedBrowser> {
   cached ??= (async () => {
     const brands = ((navigator as any).userAgentData?.brands ?? []).map((b: { brand: string }) => b.brand) as string[];
-    // Aside stopped answering probes in 154 (they only logged errors on every page): it is known
-    // only where an older Aside already said so.
+    // Aside answers no probe since 154: the worker marks it when Aside shows its own new tab (desk.ts).
     const aside = (await getLocal<{ aside?: boolean } | null>('browserAi', null))?.aside ?? false;
     const palette = arcPalette();
     const info: DetectedBrowser = { ...nativeAi({ brands, brave: !!(navigator as any).brave, aside, arc: !!palette, target: TARGET }), arcPalette: palette };
