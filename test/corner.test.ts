@@ -36,3 +36,22 @@ test('the model answer becomes groups; anything odd is ignored', () => {
   assert.deepEqual(parseSort('I cannot do that.', items), {});
   assert.deepEqual(parseSort('{"1": "' + 'x'.repeat(80) + '"}', items), {}, 'a group name is short');
 });
+
+test('a post read from the X bookmarks page becomes a save', async () => {
+  const { xSave } = await import('../src/shared/corner.ts');
+  assert.deepEqual(xSave({ href: '/NASA/status/1234567890?s=20', name: 'NASA\n@NASA\n·\nNov 3', text: 'Artemis  rollout\nis complete' }), { url: 'https://x.com/NASA/status/1234567890', title: 'NASA: Artemis rollout is complete' });
+  assert.deepEqual(xSave({ href: 'https://x.com/a_b/status/42/photo/1', name: '', text: '' }), { url: 'https://x.com/a_b/status/42', title: 'Post by @a_b' });
+  assert.equal(xSave({ href: 'https://evil.example/x/status/1', name: 'x', text: 'y' }), null, 'only x.com posts');
+  assert.equal(xSave({ href: '/i/bookmarks', name: 'x', text: 'y' }), null);
+  assert.equal(xSave({ href: '/a/status/1', name: 'A', text: 'x'.repeat(400) })!.title.length <= 160, true);
+});
+
+test('only the X bookmarks list is read, at its old and its new address', async () => {
+  (globalThis as { chrome?: unknown }).chrome ??= {};
+  const { isBookmarks } = await import('../src/background/ximport.ts');
+  assert.equal(isBookmarks('https://x.com/i/bookmarks'), true);
+  assert.equal(isBookmarks('https://x.com/i/history'), true);
+  assert.equal(isBookmarks('https://x.com/i/history/likes'), false, 'likes are not bookmarks');
+  assert.equal(isBookmarks('https://x.com/i/flow/login'), false);
+  assert.equal(isBookmarks('https://x.com/home'), false);
+});

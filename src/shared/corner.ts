@@ -82,3 +82,26 @@ export function parseSort(answer: string, items: CornerItem[]): Record<string, s
   }
   return out;
 }
+
+/** What the reader takes from one post on the X bookmarks page (see background/ximport.ts). */
+export interface XPost {
+  href: string;
+  name: string;
+  text: string;
+}
+
+/** A post as a save: its own address without tracking parts, and "Author: first words". */
+export function xSave(p: XPost): { url: string; title: string } | null {
+  let u: URL;
+  try {
+    u = new URL(p.href, 'https://x.com');
+  } catch {
+    return null;
+  }
+  const m = u.pathname.match(/^\/([A-Za-z0-9_]{1,20})\/status\/(\d+)/);
+  if (!/^(x|twitter)\.com$/.test(u.hostname.replace(/^www\./, '')) || !m) return null;
+  const name = p.name.split('\n')[0].trim();
+  const text = p.text.replace(/\s+/g, ' ').trim();
+  const title = text ? `${name || `@${m[1]}`}: ${text}` : `Post by ${name || `@${m[1]}`}`;
+  return { url: `https://x.com/${m[1]}/status/${m[2]}`, title: title.slice(0, 160) };
+}

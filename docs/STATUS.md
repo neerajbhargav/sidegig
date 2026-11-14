@@ -1,6 +1,6 @@
 # sidegig status and handoff
 
-Last updated: 2026-11-14 15:38 (branch `feature/my-corner`, on top of `product/publish-ready`; neither is merged or pushed).
+Last updated: 2026-11-14 15:56 (branch `feature/my-corner`, on top of `product/publish-ready`; neither is merged or pushed).
 Update this file when you stop work. Keep "Where work stopped" true.
 History: [CHANGELOG.md](../CHANGELOG.md) (regenerated on `main` after each merge) and [evolution](evolution/README.md) (screenshots of every milestone).
 Full build-session transcript, owner requests verbatim, and test tools: `context/README.md` (local only, not in git).
@@ -12,7 +12,8 @@ Full build-session transcript, owner requests verbatim, and test tools: `context
 - Show: grouped by source (X, Instagram, YouTube, Reddit, LinkedIn, TikTok, GitHub, or the site's host) or by topic.
 - Organize: "Sort with your model" sends the titles (not the pages) of the newest 200 saves to the model picked in chat (API key, OpenRouter or the ChatGPT plan) and stores the group it returns per save. Titles are treated as outside text.
 - Logic and tests: `src/shared/corner.ts`, `test/corner.test.ts`; view `src/ui/views/corner.ts`; e2e "My corner" with a stand-in model. The page switch is now sized by its tab count.
-- **Not built:** importing the bookmarks already inside X or Instagram (neither has a free API; it would mean reading the owner's bookmarks page in his signed-in browser, fragile on X and against Instagram's terms as far as known: owner to decide); editing a group by hand; thumbnails; a save button on the rail. Sorting was run only against the stand-in model, not a real one.
+- **Import from X** (owner, 2026-11-14: "Yes, import X"; `src/background/ximport.ts`): the button opens the owner's X bookmarks page in front (or uses one already open), scrolls it and reads each post's link, author and text from the page; no X API, nothing sent anywhere. Stops at 800 posts or 90 s; a second run adds only new ones. X now forwards `/i/bookmarks` to `/i/history` (Bookmarks is its first tab; Likes is `/i/history/likes` and is never read). e2e with a stand-in page (a post that loads on scroll; no double saves). The same selectors on the owner's real page in Aside: 23 of 23 posts had a valid link, author and text after five scrolls. **The button itself has not run in a real browser** (sidegig is not installed in Aside). It breaks when X changes its markup, and then says it found nothing.
+- **Not built:** importing from Instagram (no API; reading its saved page is against its terms as far as known: owner to decide); editing a group by hand; thumbnails; a save button on the rail. Sorting was run only against the stand-in model, not a real one.
 - "Subscription" was read as the owner's own AI subscription, not a paid sidegig plan (Key decision: free). Not confirmed by the owner.
 
 **Publish-readiness pass, 2026-11-12 (owner: "make it a working product that I can publish"; branch `product/publish-ready`, not merged, not pushed; Claude Code session):** nothing had changed in the repo since v0.4.4. Found and fixed, each with a test that failed first unless noted:

@@ -7,6 +7,7 @@ export type ToBackground =
   | { type: 'clear-sw'; url: string }
   | { type: 'google-accounts'; fresh?: boolean }
   | { type: 'save-link'; url: string; title: string }
+  | { type: 'import-x' }
   | { type: 'frame-cookies' }
   | { type: 'ask-ai'; appId: string; url: string; openIn: OpenIn; side: Side; prompt: string; autoSend: boolean }
   | { type: 'badge'; count: number }

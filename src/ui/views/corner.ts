@@ -16,6 +16,7 @@ export function cornerSection(ctx: Ctx): HTMLElement {
   const wrap = h('div', { class: 'ed corner' });
   let by: 'group' | 'source' = 'source';
   let sorting: AbortController | null = null;
+  let importing = false;
   const status = h('span', { class: 'ed-sub', role: 'status', 'aria-live': 'polite' });
 
   const sort = async (items: SavedItem[], button: HTMLButtonElement) => {
@@ -54,6 +55,15 @@ export function cornerSection(ctx: Ctx): HTMLElement {
       if (!/^https?:\/\//.test(value)) return toast('That doesn’t look like a link');
       void send({ type: 'save-link', url: value, title: '' });
     });
+    const importButton = h('button', { class: 'btn', type: 'button', disabled: importing, title: 'Opens your X bookmarks page and reads it. Nothing is sent anywhere.' }, 'Import from X') as HTMLButtonElement;
+    importButton.addEventListener('click', async () => {
+      importing = importButton.disabled = true;
+      status.textContent = 'Reading your X bookmarks. Leave the X tab in front until it closes.';
+      const r = (await send({ type: 'import-x' }).catch(() => null)) as { ok: boolean; added: number; found: number; message?: string } | null;
+      status.textContent = !r ? 'The import stopped.' : r.ok ? `Read ${r.found} bookmarks from X: ${r.added} new.` : (r.message ?? 'The import stopped.');
+      importing = false;
+      void paint();
+    });
     const sortButton = h('button', { class: 'btn', type: 'button', disabled: !items.length }, sorting ? 'Stop' : 'Sort with your model') as HTMLButtonElement;
     sortButton.addEventListener('click', () => void sort(items, sortButton));
     const head = h(
@@ -62,6 +72,7 @@ export function cornerSection(ctx: Ctx): HTMLElement {
       h('div', {}, h('h2', { class: 'ed-name' }, 'My corner'), h('div', { class: 'ed-sub' }, items.length ? `${items.length} saved` : 'Nothing saved yet')),
       h('span', { style: { flex: '1' } }),
       status,
+      importButton,
       sortButton,
     );
     const pick = (value: typeof by, label: string) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(by === value), onclick: () => ((by = value), void paint()) }, label);

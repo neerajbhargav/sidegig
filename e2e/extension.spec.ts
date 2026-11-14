@@ -390,6 +390,35 @@ test('My corner: saves show by source, and the connected model sorts them into t
   await expect(corner.locator('.ed-row')).toHaveCount(4);
 });
 
+test('My corner: Import from X reads the bookmarks page as it scrolls, once per post', async ({ context, extension }) => {
+  // A stand-in for x.com/i/bookmarks with X's markup: two posts at first, a third appears on scroll.
+  const post = (user: string, id: number, text: string) => `<article data-testid="tweet"><div data-testid="User-Name">${user} Name</div><a href="/${user}/status/${id}"><time>Nov 3</time></a><div data-testid="tweetText">${text}</div><a href="/${user}/status/${id}/analytics">views</a></article>`;
+  await context.route('https://x.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>Bookmarks / X</title><body style="height:6000px">${post('nasa', 1, 'Artemis rollout')}${post('mdn', 2, 'CSS anchor positioning')}<script>addEventListener('scroll', () => { if (!document.getElementById('late')) document.body.insertAdjacentHTML('beforeend', '<div id="late">${post('late', 3, 'Loaded on scroll')}</div>'); }, { once: true });</script>`,
+    }),
+  );
+  // The import uses a bookmarks tab that is already open (the stand-in cannot reach a tab the extension opens).
+  const x = await context.newPage();
+  await x.goto('https://x.com/i/bookmarks');
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extension.id}/newtab.html`);
+  await page.evaluate(() => chrome.storage.local.set({ ntChoiceMade: true }));
+  await page.reload();
+  await page.getByRole('tab', { name: 'My corner' }).click();
+  const corner = page.locator('.corner');
+  await corner.getByRole('button', { name: 'Import from X' }).click();
+  await expect(corner.getByRole('status')).toHaveText('Read 3 bookmarks from X: 3 new.', { timeout: 30_000 });
+  await expect(corner.locator('.ed-row')).toHaveCount(3);
+  await expect(corner.locator('.ed-sec h3')).toHaveText(['X 3']);
+  await expect(corner.locator('.ed-title').first()).toHaveAttribute('href', /^https:\/\/x\.com\/(nasa|mdn|late)\/status\/\d$/);
+  // Again: nothing is saved twice.
+  await corner.getByRole('button', { name: 'Import from X' }).click();
+  await expect(corner.getByRole('status')).toHaveText('Read 3 bookmarks from X: 0 new.', { timeout: 30_000 });
+  await expect(corner.locator('.ed-row')).toHaveCount(3);
+});
+
 test('the new tab fits 1280x720 without scrolling or clipping', async ({ context, extension }, info) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extension.id}/newtab.html`);

@@ -19,6 +19,7 @@ import { saveWorkspace, restoreWorkspace, sleepTabs } from './workspaces.ts';
 import { buildEdition, scheduleEdition, buildIfStale, importFromAi, saveLink } from './edition.ts';
 import { trackPanels } from './panels.ts';
 import { deskOnNewTabs } from './desk.ts';
+import { importX } from './ximport.ts';
 import { trustSender } from './trust.ts';
 import { checkFavicons } from './favicons.ts';
 import { findCollection, readPool, refreshPool, REFRESH_MS } from '../shared/collect.ts';
@@ -372,6 +373,9 @@ ext.runtime.onMessage.addListener((msg: ToBackground, sender, sendResponse) => {
       return false;
     case 'mail-thread':
       mailThread(msg.mid).then(sendResponse, () => sendResponse(null));
+      return true;
+    case 'import-x':
+      importX().then(sendResponse, () => sendResponse({ ok: false, added: 0, found: 0, message: 'The import stopped.' }));
       return true;
     case 'save-link':
       void saveLink(msg.url, msg.title);

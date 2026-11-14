@@ -12,6 +12,8 @@ sidegig has no servers, no accounts and no analytics. Nothing you do in sidegig 
 | Bookmark stacks | Your normal browser bookmarks | However your browser syncs bookmarks |
 | Edition interests, reading list, what you've been shown or waved off | Browser extension storage on this device | No |
 
+When you press **Import from X** in My corner, sidegig opens your X bookmarks page in a tab, scrolls it and copies each post's link, author and text into this browser's storage. It uses the page you are signed in to, not an X API, and sends nothing anywhere.
+
 When you press **Sort with your model** in My corner, the titles and source names of your saves (not the pages) go to the model you picked in sidegig's chat, and nowhere else.
 
 ## Network requests sidegig makes

@@ -140,18 +140,32 @@ const kindOfUrl = (u: string): EdItem['kind'] =>
   /youtube\.com|youtu\.be|vimeo\.com/.test(u) ? 'watch' : /podcasts\.apple|spotify\.com\/episode|overcast/.test(u) ? 'podcast' : /music\.(apple|youtube)|spotify\.com\/(album|track)/.test(u) ? 'music' : /arxiv\.org/.test(u) ? 'paper' : /reddit\.com|news\.ycombinator/.test(u) ? 'discuss' : /openlibrary|goodreads|amazon\.[a-z.]+\/.*dp\//.test(u) ? 'book' : 'read';
 
 /** "Save to your edition" from the right-click menu: your own curation, which also teaches the profile. */
-export async function saveLink(url: string, title: string) {
-  if (!/^https?:/.test(url)) return;
-  const profile = await loadProfile();
-  const topic = matchInterests(profile, title)[0]?.term ?? '';
+const savedItem = (url: string, title: string, topic = ''): SavedItem => {
   let host = '';
   try {
     host = new URL(url).hostname.replace(/^www\./, '');
   } catch {
     /* keep empty */
   }
-  const item: SavedItem = { id: `url:${url}`, kind: kindOfUrl(url), source: host, title: title || host, url, by: host, topic, savedAt: Date.now() };
+  return { id: `url:${url}`, kind: kindOfUrl(url), source: host, title: title || host, url, by: host, topic, savedAt: Date.now() };
+};
+// ponytail: one list in local storage, newest first; move to one key per save if corners pass this.
+const MAX_SAVED = 3000;
+
+export async function saveLink(url: string, title: string) {
+  if (!/^https?:/.test(url)) return;
+  const profile = await loadProfile();
+  const item = savedItem(url, title, matchInterests(profile, title)[0]?.term ?? '');
   const saved = await getLocal<SavedItem[]>(ED.saved, []);
-  if (!saved.some((x) => x.id === item.id || x.url === url)) await setLocal(ED.saved, [item, ...saved].slice(0, 1000));
+  if (!saved.some((x) => x.id === item.id || x.url === url)) await setLocal(ED.saved, [item, ...saved].slice(0, MAX_SAVED));
   await setLocal(ED.profile, learnFromSave(profile, item));
+}
+
+/** Many saves at once (an import): skips what is already saved; returns how many were new. */
+export async function saveMany(links: { url: string; title: string }[]): Promise<number> {
+  const saved = await getLocal<SavedItem[]>(ED.saved, []);
+  const have = new Set(saved.map((x) => x.url));
+  const fresh = links.filter((l) => /^https?:/.test(l.url) && !have.has(l.url) && have.add(l.url)).map((l) => savedItem(l.url, l.title));
+  if (fresh.length) await setLocal(ED.saved, [...fresh, ...saved].slice(0, MAX_SAVED));
+  return fresh.length;
 }
