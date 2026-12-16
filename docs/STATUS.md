@@ -1,11 +1,25 @@
 # sidegig status and handoff
 
-Last updated: 2026-12-16 11:05 (branch `phase2-3/calm-and-design` from `fix/phase1-prompts-aside`; not merged or pushed. Plan phase 2 built as a proposal and phase 3's first surface (My corner) done, both waiting for the owner's yes or no; phase 1c still needs his answer).
+Last updated: 2026-12-16 11:45 (branch `release/0.5.0` = `phase2-3/calm-and-design` + version 0.5.0 + new store shots; ready to publish, not merged to `main`, not pushed, not tagged; phase 1c still needs the owner's answer).
 Update this file when you stop work. Keep "Where work stopped" true.
 History: [CHANGELOG.md](../CHANGELOG.md) (regenerated on `main` after each merge) and [evolution](evolution/README.md) (screenshots of every milestone).
 Full build-session transcript, owner requests verbatim, and test tools: `context/README.md` (local only, not in git).
 
 ## Where work stopped
+
+**Release candidate 0.5.0, 2026-12-16 11:45 (branch `release/0.5.0` from `phase2-3/calm-and-design`; Aside; nothing merged to `main`, pushed, tagged or posted).** The owner said: "I don't want anything to be pending, I want everything to be ready to publish with my quality bar and design taste." So the open questions below got **decided defaults he can veto**; reverting any one is a small change on this branch:
+- (2) Calm first run (clock, search, bookmarks): **yes**.
+- (3) "Subscription" in My corner means **the user's own AI subscription** (ChatGPT plan, API key, OpenRouter); sidegig stays free, no paid plan.
+- (4) Instagram import: **no**, because of the terms risk. My corner keeps right-click save and paste for Instagram links.
+- (5) Top bar: **unchanged** for 0.5.0.
+- (6) Rail apps for a new install: **Claude, Gmail, WhatsApp**.
+- (7) My corner redesign: **yes**.
+- (8) One request per saved link, without cookies, for its preview picture: **OK** (PRIVACY.md already says so).
+- (1) Sidebar, what he did and expected (phase 1c): **still his**; 0.5.0 ships without a 1c change.
+
+Done on the branch: version 0.5.0 (`package.json`, lockfile); store listing copy for the calm new tab and My corner; store shots re-rendered from the fixture preview (`2-newtab-calm`, `3-my-corner`, `5-welcome` replace `2-newtab`, `3-welcome`, `5-settings`; Chrome allows five); `scripts/store-shots.mjs` takes the new set.
+Checks on this branch: `npx tsc --noEmit -p .` pass; `npm run lint` clean (180 files); `npm test` 228 of 228; e2e 18 of 18 in Google Chrome. The e2e and the store shots ran in a copy of this tree with the preview port changed from 8765 to 8767, because another local app (not sidegig) held 8765; no code differs. `node scripts/build.mjs --zip` built the four targets and zips in `dist/`.
+**To publish (the owner's step):** `git checkout main && git merge --no-ff release/0.5.0 && npm run changelog && git commit -am "Release 0.5.0: version and changelog" && git tag v0.5.0 && git push origin main v0.5.0` (the release workflow builds the zips and SHA256SUMS), then upload `sidegig-chrome.zip` and the `docs/store` images with `docs/store/LISTING.md`. Still not run: the live check in his own browser (he loads `dist/chrome` with Load unpacked).
 
 **Plan phases 2 and 3 (first surface), 2026-12-16 (branch `phase2-3/calm-and-design` from `fix/phase1-prompts-aside`; Aside worker; not merged, not pushed, nothing posted):** the owner asked to pick up all pending projects. Everything below is a proposal on this branch only, for his yes or no; screenshots are in [evolution](evolution/README.md) under 2026-12-16.
 - **Phase 2, calm first run** (`504e62c`): a new install's new tab shows the clock, one search box (Search and Ask stay in it) and bookmarks, in one centred column (`CALM_LAYOUT` in `src/shared/layout.ts`, used only while those three are all that shows and the desk was never arranged). Every other widget is off and one click away in Customize › Layout. For you keeps its page tab (the top bar is the owner's call, below). Settings v12.

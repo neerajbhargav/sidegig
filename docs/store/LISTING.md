@@ -8,7 +8,7 @@ Paste these fields into the Chrome Web Store developer dashboard. Images in this
 - **Summary (132 characters max):** A free, open-source sidebar: your signed-in apps, an AI assistant and bookmark stacks beside any web page. No account.
 - **Category:** Productivity → Tools
 - **Language:** English
-- **Screenshots (1280x800):** `1-assistant.png`, `2-newtab.png`, `3-welcome.png`, `4-newtab-dark.png`, `5-settings.png`
+- **Screenshots (1280x800):** `1-assistant.png`, `2-newtab-calm.png`, `3-my-corner.png`, `4-newtab-dark.png`, `5-welcome.png` (version 0.5.0)
 - **Small promo tile (440x280):** `promo-440x280.png`
 - **Homepage:** https://github.com/neerajbhargav/sidegig
 - **Support:** https://github.com/neerajbhargav/sidegig/issues
@@ -24,7 +24,8 @@ Hover the edge of any web page and a slim rail slides in. Open Gmail, WhatsApp, 
 • An AI assistant that can read the page: ask about the page, a tab or your bookmarks. Use the browser's built-in model, your own API key (OpenAI, Anthropic, Gemini, OpenRouter) or your ChatGPT plan through the official Codex CLI.
 • Sign-in codes: with the Gmail card on, a new sign-in code shows as a ticket you copy in one click. Found on your device by rules, no AI needed.
 • Bookmark stacks, tab groups and saved workspaces in one sidebar.
-• An optional new tab: clock, search, calendar, to-dos, notes, a focus timer and your shortcuts on one grid, with wallpapers and an Arc-style space colour.
+• A calm, optional new tab: the time, one search box and your bookmarks. Calendar, to-dos, notes, a focus timer and more are one click away in Customize, on one grid with wallpapers and an Arc-style space colour.
+• My corner: everything you save from the web in one place. Right-click any page, post or link to save it, or import your X bookmarks. Saves sort into folders by source, show their preview picture, and your own AI model can sort them by topic.
 
 Private by design: no account, no sidegig server, no analytics. Your keys stay on this device. Free and open source under GPL-3.0: https://github.com/neerajbhargav/sidegig
 ```
