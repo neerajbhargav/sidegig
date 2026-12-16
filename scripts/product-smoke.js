@@ -21,6 +21,17 @@ try {
     return { right: s.rail.side === 'right', app: s.apps.some((a) => a.id === 'spotify'), choice: (await chrome.storage.local.get('ntChoiceMade')).ntChoiceMade };
   });
   ensure(setup.right && setup.app && setup.choice, 'First-use choices were not saved');
+  // A new install starts calm (clock, search, bookmarks). Notes and To-do are one click away in Customize.
+  ensure(await tab.evaluate(async () => {
+    for (let i = 0; i < 100 && !document.querySelector('.nt-grid .gw'); i++) await new Promise((r) => setTimeout(r, 30));
+    return [...document.querySelectorAll('.nt-grid .gw')].map((w) => w.dataset.w).sort().join();
+  }) === 'bookmarks,clock,search', 'A new install does not start with the calm desk');
+  await tab.locator('button.nt-cz-btn').click();
+  await tab.locator('.cz-tabs [role="tab"]').filter({ hasText: 'Layout' }).click();
+  await tab.locator('button[aria-label="Add Notes"]').click();
+  await tab.locator('button[aria-label="Add To-do"]').click();
+  await tab.locator('.nt-cz .nt-gear[aria-label="Close"]').click();
+  await snapshot(tab, { interactive: true });
   await tab.locator('button[aria-label="New note"]:not(.fig)').click();
   await snapshot(tab, { interactive: true });
   ensure(await tab.evaluate(() => document.querySelector('.note-t').getBoundingClientRect().height > 0 && document.activeElement.matches('.note-t')), 'New note did not open a visible editor');
@@ -96,5 +107,5 @@ try {
   await tab.locator('.nt-input').press('Enter');
   console.log((await snapshot(tab, { interactive: true })).tree);
   ensure(tab.url().includes('qa-destination.html'), 'An explicit URL became a web search');
-  console.log('PRODUCT SMOKE PASS: setup, notes, reload, multiple tabs, tasks, settings, offline startup, assistant, URL navigation');
+  console.log('PRODUCT SMOKE PASS: setup, calm first run, widgets from Customize, notes, reload, multiple tabs, tasks, settings, offline startup, assistant, URL navigation');
 } finally { await closeTab(tab); }

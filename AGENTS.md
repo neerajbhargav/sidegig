@@ -28,7 +28,8 @@ The session is done only when all four hold:
 
 ## Testing in a real browser
 
-- Load `dist/chrome` unpacked at `chrome://extensions` (Developer mode). In the owner's Aside browser the unpacked extension ID is `ajnaogjnifkkkpgkbejfbngakgnhaipp`.
+- Load `dist/chrome` unpacked at `chrome://extensions` (Developer mode), with the browser's own **Load unpacked** button. An unpacked extension's ID comes from its folder path (`dist/chrome` in this folder gives `ajnaogjnifkkkpgkbejfbngakgnhaipp`).
+- Never install it for the owner over the DevTools protocol (`Extensions.loadUnpacked`). Chromium marks such an install `INSTALLED_VIA_CDP` and removes it at the next browser start. Use that only in throwaway test profiles (the e2e suite does).
 - After a rebuild, reload the extension. Reloading closes the extension's own pages; reopen `panel.html` or `options.html` to test.
 - Chrome's side panel can show only extension pages. Third-party apps load in frames named `sidegig-app-<id>` inside those pages.
 - Do not change Gmail's user agent; Google then asks the owner to sign in again.

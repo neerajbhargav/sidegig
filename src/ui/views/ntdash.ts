@@ -906,7 +906,7 @@ export async function bookmarkShelf(ctx: Ctx): Promise<HTMLElement | null> {
       place();
     }
   };
-  const ro = new ResizeObserver(() => fitShelf());
+  const ro = new ResizeObserver(() => requestAnimationFrame(fitShelf));
   ro.observe(grid);
   ctx.signal?.addEventListener('abort', () => ro.disconnect(), { once: true });
 

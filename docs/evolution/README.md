@@ -239,3 +239,38 @@ Commit `38baea7` on branch `fix/aside-live-report` (plus uncommitted work).
 Commit `cd7b4ea` on branch `fix/aside-live-report` (plus uncommitted work).
 
 <img src="2026-10-31-06-rail-docked-right-on-a-page-with-no-doct.jpg" width="49%" alt="Rail docked right on a page with no doctype (quirks mode, like Hacker News): at the window edge, fixed header ends at its strip">
+
+## 2026-11-12: The app help card lies over the frame, where it can be seen
+
+Commit `78f5549` on branch `product/publish-ready` (plus uncommitted work).
+
+<img src="2026-11-12-01-first-run-at-standard-screen-density-eve.jpg" width="49%" alt="First run at standard screen density: every app chip shows its brand icon (was nine blank globes)">
+<img src="2026-11-12-02-an-app-that-will-not-load-in-the-sidebar.jpg" width="49%" alt="An app that will not load in the sidebar: what happened, and Open in a tab, Reload, Open in a side window">
+
+## 2026-11-14: My corner: one page for everything saved from the web, sorted by your model
+
+Commit `bbf2da2` on branch `feature/my-corner` (plus uncommitted work).
+
+<img src="2026-11-14-01-my-corner-saves-from-x-youtube-and-insta.jpg" width="49%" alt="My corner: saves from X, YouTube and Instagram, sorted into topics by the connected model">
+
+## 2026-12-16: Proposal: a calm first run (clock, search, bookmarks) and three pinned apps; earlier settings keep theirs
+
+Commit `504e62c` on branch `phase2-3/calm-and-design` (plus uncommitted work).
+
+<img src="2026-12-16-01-phase-2-before-a-new-install-s-new-tab-e.jpg" width="49%" alt="Phase 2 before: a new install's new tab, eight widgets around the search box">
+<img src="2026-12-16-02-phase-2-after-proposal-a-new-install-s-n.jpg" width="49%" alt="Phase 2 after (proposal): a new install's new tab, clock, one search box and bookmarks">
+<img src="2026-12-16-03-phase-2-rail-on-a-new-install-before-six.jpg" width="49%" alt="Phase 2 rail on a new install, before (six apps) and after (proposal: Claude, Gmail, WhatsApp)">
+<img src="2026-12-16-04-phase-2-a-desk-saved-before-the-change-a.jpg" width="49%" alt="Phase 2: a desk saved before the change, after it: unchanged (the pixel diff is only the clock digits)">
+
+## 2026-12-16: My corner, design pass (plan phase 3, first surface): folders, pills and a masonry of pictures
+
+Commit `cd7f76a` on branch `phase2-3/calm-and-design` (plus uncommitted work).
+
+<img src="2026-12-16-05-phase-3-before-my-corner-a-plain-list-gr.jpg" width="49%" alt="Phase 3 before: My corner, a plain list grouped by source (fixture saves)">
+<img src="2026-12-16-06-phase-3-after-my-corner-folders-with-sav.jpg" width="49%" alt="Phase 3 after: My corner, folders with saves peeking out, pills, a masonry of pictures (same saves)">
+<img src="2026-12-16-07-phase-3-after-my-corner-by-topic-sorted.jpg" width="49%" alt="Phase 3 after: My corner by topic (sorted by the model), full masonry">
+<img src="2026-12-16-08-phase-3-after-my-corner-list-view-a-pict.jpg" width="49%" alt="Phase 3 after: My corner list view, a picture or the site icon on each row">
+<img src="2026-12-16-09-phase-3-before-my-corner-with-nothing-sa.jpg" width="49%" alt="Phase 3 before: My corner with nothing saved">
+<img src="2026-12-16-10-phase-3-after-my-corner-with-nothing-sav.jpg" width="49%" alt="Phase 3 after: My corner with nothing saved, one line and Import from X">
+<img src="2026-12-16-11-phase-3-after-my-corner-at-phone-width-4.jpg" width="49%" alt="Phase 3 after: My corner at phone width (420 px), folders on one sideways row">
+<img src="2026-12-16-12-phase-3-after-my-corner-in-dark-mode-by.jpg" width="49%" alt="Phase 3 after: My corner in dark mode, by topic">

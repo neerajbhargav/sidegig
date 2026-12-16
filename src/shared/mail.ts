@@ -127,8 +127,8 @@ export function threadPrompt(t: MailThread, kind: 'summary' | 'reply'): string {
 }
 
 /** A Gmail compose window with the reply filled in. */
-export function composeUrl(o: { to: string; subject: string; body: string }): string {
-  const u = new URL('https://mail.google.com/mail/u/0/');
+export function composeUrl(o: { to: string; subject: string; body: string }, base = 'https://mail.google.com/mail/u/0/'): string {
+  const u = new URL(base);
   const su = o.subject.trim();
   u.search = new URLSearchParams({ view: 'cm', fs: '1', to: o.to, su: /^re:/i.test(su) ? su : `Re: ${su}`, body: o.body }).toString();
   return u.toString();

@@ -11,6 +11,7 @@ import { type Ctx, send } from '../ctx.ts';
 import { NO_FRAME } from '../../shared/catalog.ts';
 import { keepsRunning } from '../../shared/defaults.ts';
 import { accountIndex, withAccount } from '../../shared/google.ts';
+import { isRestricted } from '../../shared/rules.ts';
 
 const SLEEP_MS = 30 * 60_000;
 const frames = new Map<string, { el: HTMLIFrameElement; lastShown: number; ready: boolean }>();
@@ -44,10 +45,17 @@ function frameReady(id: string) {
 
 /** Frames that have said hello (the frame helper runs inside them), by app id. */
 const greeted = new Set<string>();
+/** Apps whose frame still shows the browser's error page after the retry. */
+const refused = new Set<string>();
 addEventListener('message', (e) => {
   const d = e.data as { ns?: string; type?: string } | null;
   if (d?.ns !== 'sidegig-frame' || d.type !== 'hello') return;
-  for (const [id, f] of frames) if (f.el.contentWindow === e.source) greeted.add(id);
+  for (const [id, f] of frames) {
+    if (f.el.contentWindow !== e.source) continue;
+    greeted.add(id);
+    // A late hello (an app that rewrote its own document): it did load after all.
+    if (refused.delete(id)) framesHost.querySelector('.frame-help')?.remove();
+  }
 });
 
 function frameFor(ctx: Ctx, app: AppEntry): HTMLIFrameElement {
@@ -72,12 +80,16 @@ function frameFor(ctx: Ctx, app: AppEntry): HTMLIFrameElement {
     let retried = false;
     el.addEventListener('load', () => {
       frameReady(app.id);
-      if (retried || !/^https:/.test(app.url)) return;
+      // No helper runs on extension stores: such an app can never say hello.
+      if (!/^https:/.test(app.url) || isRestricted(app.url)) return;
       setTimeout(() => {
         if (greeted.has(app.id) || frames.get(app.id)?.el !== el) return;
+        // Still the error page after the retry: say so (watchFrame) instead of leaving it there.
+        if (retried) return void refused.add(app.id);
         retried = true;
         void send({ type: 'clear-sw', url: app.url }).catch(() => undefined).finally(() => (el.src = app.url));
-      }, 500);
+        // Past the helper's 1.5 s repeat hello, for apps that rewrite their document.
+      }, 2000);
     });
     // Some apps never finish loading every resource: don't keep the splash up forever.
     setTimeout(() => frameReady(app.id), 12_000);
@@ -88,30 +100,39 @@ function frameFor(ctx: Ctx, app: AppEntry): HTMLIFrameElement {
   return f.el;
 }
 
-/** If the frame never checks in, it was refused: offer the side window. */
+/** If the frame was refused, or never checks in: say what happened and offer the ways out. */
 function watchFrame(ctx: Ctx, app: AppEntry, host: HTMLElement) {
+  // The card lies over the frame (inside the app bar it was clipped and sat under the frame):
+  // one at a time, so drop the one left by the app shown before.
+  framesHost.querySelector('.frame-help')?.remove();
   const started = Date.now();
   const check = () => {
     if (!host.isConnected || greeted.has(app.id)) return;
-    if (Date.now() - started < 12_000) return void setTimeout(check, 1000);
-    host.querySelector('.frame-help')?.remove();
-    host.append(
+    const no = refused.has(app.id);
+    if (!no && Date.now() - started < 12_000) return void setTimeout(check, 500);
+    framesHost.querySelector('.frame-help')?.remove();
+    const again = () => (greeted.delete(app.id), refused.delete(app.id), frames.get(app.id)?.el.remove(), frames.delete(app.id), void ctx.go('app', { app: app.id }));
+    framesHost.append(
       h(
         'div',
         { class: 'frame-help' },
-        h('span', {}, `${app.name} is taking a while.`),
-        h('button', { type: 'button', class: 'btn', onclick: () => (greeted.delete(app.id), frames.get(app.id)?.el.remove(), frames.delete(app.id), void ctx.go('app', { app: app.id })) }, 'Reload'),
+        // Most refusals are a sign-in page that will not show inside another page.
+        h('span', {}, no ? `${app.name} didn’t open here. If you’re signed out, sign in to it in a tab, then reload.` : `${app.name} is taking a while.`),
+        no ? h('button', { type: 'button', class: 'btn primary', onclick: () => void ext.tabs.create({ url: app.url }) }, 'Open in a tab') : null,
+        h('button', { type: 'button', class: 'btn', onclick: again }, 'Reload'),
         h('button', { type: 'button', class: 'btn', onclick: () => void send({ type: 'open-app', appId: app.id, url: app.url, openIn: 'window', side: ctx.settings.rail.side }) }, 'Open in a side window'),
       ),
     );
   };
-  setTimeout(check, 1000);
+  setTimeout(check, 500);
 }
 
 function reload(app: AppEntry) {
   const f = frames.get(app.id);
   if (!f) return;
   f.ready = false;
+  greeted.delete(app.id);
+  refused.delete(app.id);
   f.el.src = app.url;
   showSplash(app);
   setTimeout(() => frameReady(app.id), 12_000);
@@ -143,6 +164,8 @@ function accountPicker(app: AppEntry): HTMLElement {
   pick.addEventListener('change', async () => {
     if (pick.value === 'add') {
       pick.value = String(current);
+      // The list is kept for a while: ask again next time, so the new account shows up.
+      void send({ type: 'google-accounts', fresh: true }).catch(() => undefined);
       return void ext.tabs.create({ url: 'https://accounts.google.com/AddSession' });
     }
     const url = withAccount(app.url, Number(pick.value));
@@ -150,11 +173,15 @@ function accountPicker(app: AppEntry): HTMLElement {
       const x = s.apps.find((a) => a.id === app.id);
       if (x) x.url = url;
     });
+    // The unread card, sign-in codes and summaries follow the account you picked.
+    void send({ type: 'refresh-status' }).catch(() => undefined);
     const f = frames.get(app.id);
     if (!f) return;
     // A new account is a new load: clear the site's worker first, as the first load did.
     f.ready = false;
     greeted.delete(app.id);
+    refused.delete(app.id);
+    framesHost.querySelector('.frame-help')?.remove();
     void send({ type: 'clear-sw', url }).catch(() => undefined).finally(() => (f.el.src = url));
   });
   return pick;

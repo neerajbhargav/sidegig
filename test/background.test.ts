@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRules, AUTH_HOSTS, MOBILE_UA } from '../src/background/dnr.ts';
+import { buildRules, museumRule, AUTH_HOSTS, MOBILE_UA } from '../src/background/dnr.ts';
 import { parseGmailFeed } from '../src/background/status.ts';
 import { isRestricted } from '../src/shared/rules.ts';
 import { appFromCatalog } from '../src/shared/defaults.ts';
@@ -93,10 +93,30 @@ test("frames the drawer opens from its random URL get the same rules as the exte
   assert.ok(nav.condition.initiatorDomains!.includes('drawer-session-guid'));
 });
 
+// artic.edu answers 403 to a picture request that does not name its app (seen 2026-11-12: curl
+// and a real browser both failed; with the header, 200).
+test('museum rule: only sidegig’s own requests to the Art Institute name the app', () => {
+  const r = museumRule([EXT]);
+  assert.deepEqual(r.action.requestHeaders, [{ header: 'AIC-User-Agent', operation: 'set', value: 'sidegig (https://github.com/neerajbhargav/sidegig)' }]);
+  assert.deepEqual(r.condition.requestDomains, ['www.artic.edu']);
+  assert.deepEqual(r.condition.initiatorDomains, [EXT], 'never for requests a web page starts');
+  assert.ok(!r.condition.resourceTypes!.includes('main_frame' as any) && !r.condition.resourceTypes!.includes('sub_frame' as any));
+  assert.ok(!buildRules([appFromCatalog('claude')], [EXT]).some((x) => x.id === r.id), 'its id never collides with the frame rules');
+});
+
 test('a new tab that isn’t sidegig’s opens desk.html, only when sidegig’s new tab is on', async () => {
   const { takesNewTab } = await import('../src/background/desk.ts');
   assert.equal(takesNewTab('chrome://newtab/', true, 0), true, 'Aside showed its own page');
   assert.equal(takesNewTab('chrome://newtab/', true, 1), false, 'sidegig’s page is already there (Chrome)');
   assert.equal(takesNewTab('chrome://newtab/', false, 0), false, 'you turned sidegig’s new tab off');
   assert.equal(takesNewTab('https://example.com/', true, 0), false);
+});
+
+test('only a Chromium with no vendor brand gets the new tab takeover (never another extension’s new tab in Chrome)', async () => {
+  const { unbranded } = await import('../src/background/desk.ts');
+  assert.equal(unbranded(['Not A(Brand', 'Chromium']), true, 'Aside 154 and plain Chromium');
+  assert.equal(unbranded(['Chromium', 'Google Chrome', 'Not?A_Brand']), false);
+  assert.equal(unbranded(['Chromium', 'Microsoft Edge', 'Not_A Brand']), false);
+  assert.equal(unbranded(['Brave', 'Chromium', 'Not=A?Brand']), false);
+  assert.equal(unbranded([]), false, 'no brands (Firefox, Safari)');
 });

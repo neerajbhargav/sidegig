@@ -192,6 +192,11 @@ export class Dock {
         if (wrong && !stale) recheck.push(el);
       }
     }
+    // Content sized to the window (100vw) ignores the dock and adds sideways scrolling of at most
+    // the dock's width. full() runs before the page has content, so the check belongs here too.
+    const root = document.scrollingElement ?? document.documentElement;
+    const over = root.scrollWidth - root.clientWidth;
+    if (!this.clipX && over > 1 && over <= this.width + 1) this.clipX = true;
     this.write();
     if (recheck.length) this.place(recheck);
     this.lastScan = Date.now();

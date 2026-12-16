@@ -57,8 +57,41 @@ test('OpenAI-style: request carries tools, results and effort; stream decodes te
   assert.deepEqual(out.at(-1), { type: 'done', stop: 'tools', usage: { input: 10, output: 5 } });
 });
 
+// A fixed thinking budget is a 400 on Claude 4.7 and later (and deprecated on 4.6): those take
+// adaptive thinking plus an effort level. sidegig used to send the budget to every model, get the
+// 400 and retry with no effort at all, so each turn paid a failed request and the menu did nothing.
+test('Anthropic: current models get adaptive thinking and an effort level; models before 4.6 keep a token budget', () => {
+  for (const model of ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-2', 'claude-haiku-5-5', 'claude-opus-4-8', 'claude-opus-4-6', 'claude-sonnet-4-6']) {
+    const b = anthropicBody({ ...REQ, model, effort: 'high' }) as any;
+    assert.deepEqual(b.thinking, { type: 'adaptive', display: 'summarized' }, model);
+    assert.deepEqual(b.output_config, { effort: 'high' }, model);
+    assert.ok(!JSON.stringify(b).includes('budget_tokens'), model);
+    assert.ok(b.max_tokens >= 32000, 'thinking counts toward max_tokens');
+  }
+  // "Off": several current models reject thinking: disabled, so it is the lowest effort.
+  const off = anthropicBody({ ...REQ, model: 'claude-opus-5-5', effort: 'off' }) as any;
+  assert.equal(off.thinking, undefined);
+  assert.deepEqual(off.output_config, { effort: 'low' });
+  const auto = anthropicBody({ ...REQ, model: 'claude-opus-5-5', effort: 'auto' }) as any;
+  assert.equal(auto.thinking, undefined);
+  assert.equal(auto.output_config, undefined);
+  for (const model of ['claude-haiku-4-5-20251001', 'claude-sonnet-4-5', 'claude-opus-4-5-20251101', 'claude-opus-4-1-20250805', 'claude-sonnet-4-20250514', 'claude-3-7-sonnet-20250219']) {
+    const b = anthropicBody({ ...REQ, model, effort: 'high' }) as any;
+    assert.deepEqual(b.thinking, { type: 'enabled', budget_tokens: 24576 }, model);
+    assert.equal(b.output_config, undefined, model);
+  }
+});
+
+test('Anthropic: a declined request says so instead of ending with an empty answer', () => {
+  const out = run(anthropicDecoder(), [
+    sse({ type: 'message_start', message: { usage: { input_tokens: 3 } } }, 'message_start'),
+    sse({ type: 'message_delta', delta: { stop_reason: 'refusal' }, usage: { output_tokens: 0 } }),
+  ]);
+  assert.match((out.find((d) => d.type === 'error') as { message: string }).message, /declined/);
+});
+
 test('Anthropic: thinking budget, tool_use/tool_result blocks; stream keeps signatures for the next turn', () => {
-  const b = anthropicBody(REQ) as any;
+  const b = anthropicBody({ ...REQ, model: 'claude-haiku-4-5' }) as any;
   assert.deepEqual(b.thinking, { type: 'enabled', budget_tokens: 24576 });
   assert.ok(b.max_tokens > 24576);
   assert.equal(b.messages[1].content[0].type, 'tool_use');

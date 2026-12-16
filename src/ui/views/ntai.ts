@@ -17,10 +17,6 @@ import { type Ctx, openApp } from '../ctx.ts';
 const appFor = (ctx: Ctx, id: string): AppEntry | undefined =>
   ctx.settings.apps.find((a) => (a.catalogId ?? a.id) === id) ?? (catalogById(id) ? appFromCatalog(id) : undefined);
 
-async function currentTabId(): Promise<number | undefined> {
-  return (await ext.tabs.getCurrent().catch(() => undefined))?.id;
-}
-
 /** Hand the question to an assistant: here (replacing the new tab) or in the sidebar. */
 async function ask(ctx: Ctx, p: AiProvider, q: string, side: boolean) {
   const text = q.trim();
@@ -39,10 +35,15 @@ async function ask(ctx: Ctx, p: AiProvider, q: string, side: boolean) {
   if (p.native) {
     // Built-in assistants have no address that takes a question, so it travels by clipboard.
     if (text) await navigator.clipboard.writeText(text).catch(() => undefined);
-    const id = await currentTabId();
+    const tab = await ext.tabs.getCurrent().catch(() => undefined);
     const url = p.newChat ?? p.home;
-    if (id !== undefined) await ext.tabs.update(id, { url });
-    else await ext.tabs.create({ url });
+    if (tab?.id !== undefined && !url.startsWith('chrome-extension://')) await ext.tabs.update(tab.id, { url });
+    else {
+      // Aside's assistant is another extension's page: the browser blocks moving this tab there
+      // (ERR_BLOCKED_BY_CLIENT) but opens it in a new tab, so open it next to this one and close this.
+      await ext.tabs.create({ url, index: tab ? tab.index + 1 : undefined });
+      if (tab?.id !== undefined) void ext.tabs.remove(tab.id);
+    }
     if (text) toast(`Question copied. Paste it into ${p.name} with ${isMac ? '⌘V' : 'Ctrl+V'}.`);
     return;
   }

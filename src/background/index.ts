@@ -19,6 +19,7 @@ import { saveWorkspace, restoreWorkspace, sleepTabs } from './workspaces.ts';
 import { buildEdition, scheduleEdition, buildIfStale, importFromAi, saveLink } from './edition.ts';
 import { trackPanels } from './panels.ts';
 import { deskOnNewTabs } from './desk.ts';
+import { importX } from './ximport.ts';
 import { trustSender } from './trust.ts';
 import { checkFavicons } from './favicons.ts';
 import { findCollection, readPool, refreshPool, REFRESH_MS } from '../shared/collect.ts';
@@ -43,7 +44,24 @@ function aiApp(s: Settings): AppEntry | undefined {
 
 // ---------------------------------------------------------------- sync
 
-async function sync(): Promise<void> {
+// One run at a time. A new worker and its install or startup event each ask for a run; two at
+// once raced between removing and creating the menus and rules ("duplicate id" errors).
+let syncing: Promise<void> | null = null;
+let again = false;
+function sync(): Promise<void> {
+  // Requests that arrive during a run share one more run after it.
+  if (syncing) return (again = true), syncing;
+  syncing = (async () => {
+    do {
+      again = false;
+      await syncNow().catch(() => undefined);
+    } while (again);
+    syncing = null;
+  })();
+  return syncing;
+}
+
+async function syncNow(): Promise<void> {
   cache = await loadSettings();
   void checkFavicons(cache.apps);
   await setSideTabs(await getLocal<number[]>('sideTabs', [])).catch(() => undefined);
@@ -71,7 +89,7 @@ async function setupMenus(s: Settings) {
   menus.create({ id: 'ask-assistant', title: 'Ask the sidegig Assistant about "%s"', contexts: ['selection'] });
   menus.create({ id: 'add-stack', title: 'Add to sidegig stacks', contexts: ['page', 'link'] });
   menus.create({ id: 'link-window', title: 'Open link in a sidegig mini window', contexts: ['link'] });
-  if (s.edition.enabled) menus.create({ id: 'save-edition', title: 'Save to your reading list', contexts: ['page', 'link'] });
+  menus.create({ id: 'save-edition', title: 'Save to My corner', contexts: ['page', 'link'] });
 }
 
 async function registerBridge(s: Settings) {
@@ -356,8 +374,14 @@ ext.runtime.onMessage.addListener((msg: ToBackground, sender, sendResponse) => {
     case 'mail-thread':
       mailThread(msg.mid).then(sendResponse, () => sendResponse(null));
       return true;
+    case 'import-x':
+      importX().then(sendResponse, () => sendResponse({ ok: false, added: 0, found: 0, message: 'The import stopped.' }));
+      return true;
+    case 'save-link':
+      void saveLink(msg.url, msg.title);
+      return false;
     case 'google-accounts':
-      googleAccounts().then(sendResponse, () => sendResponse([]));
+      googleAccounts(msg.fresh).then(sendResponse, () => sendResponse([]));
       return true;
     case 'edition-build':
       buildEdition().then(sendResponse, () => sendResponse(null));
@@ -397,7 +421,7 @@ ext.commands?.onCommand.addListener((command: string, tab?: chrome.tabs.Tab) => 
     return;
   }
   if (info.menuItemId === 'add-stack') void addToStacks(info.linkUrl ?? info.pageUrl ?? tab.url ?? '', info.linkUrl ? info.selectionText ?? '' : tab.title ?? '');
-  if (info.menuItemId === 'save-edition') void saveLink(info.linkUrl ?? info.pageUrl ?? tab.url ?? '', info.linkUrl ? info.linkText ?? info.selectionText ?? '' : tab.title ?? '');
+  if (info.menuItemId === 'save-edition') void saveLink(info.linkUrl ?? info.pageUrl ?? tab.url ?? '', info.linkUrl ? info.linkText ?? info.selectionText ?? '' : tab.title ?? '', info.linkUrl ? undefined : tab.id);
   if (info.menuItemId === 'link-window' && info.linkUrl) void openMiniWindow({ url: info.linkUrl, openIn: 'window', side: now().rail.side }, tab.windowId);
 });
 

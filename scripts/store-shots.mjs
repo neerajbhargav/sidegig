@@ -56,7 +56,7 @@ await page.waitForTimeout(800);
 await shot('1-assistant');
 
 // 2 to 5. Single pages.
-for (const [url, name] of [['qa-newtab.html', '2-newtab'], ['options.html#welcome', '3-welcome'], ['qa-desk.html', '4-newtab-dark'], ['qa-settings.html', '5-settings']]) {
+for (const [url, name] of [['qa-firstrun.html', '2-newtab-calm'], ['qa-corner.html', '3-my-corner'], ['qa-desk.html', '4-newtab-dark'], ['options.html#welcome', '5-welcome']]) {
   await page.goto(BASE + url);
   await page.waitForTimeout(2000);
   await shot(name);

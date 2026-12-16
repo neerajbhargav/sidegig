@@ -90,4 +90,6 @@ export interface Edition {
 
 export interface SavedItem extends EdItem {
   savedAt: number;
+  /** My corner: the topic group it was sorted into. */
+  group?: string;
 }
