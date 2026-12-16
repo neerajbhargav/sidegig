@@ -3,8 +3,55 @@
 Generated from the git history of `main` by `npm run changelog`. Newest first.
 Screenshots of each milestone: [docs/evolution](docs/evolution/README.md). Current state and next steps: [docs/STATUS.md](docs/STATUS.md).
 
+## 2026-12-16
+
+- `1946b9b` Merge release/0.5.0: calm first run, three-app rail, My corner redesign, publish-readiness fixes, store listing and shots
+- `c7bb110` Release candidate 0.5.0: version, store listing for the calm new tab and My corner, store shots re-rendered; STATUS records the owner's decided defaults
+- `d9e45c9` STATUS: phases 2 and 3 (first surface) built as proposals on phase2-3/calm-and-design; what is unverified; owner questions
+- `6ccffb2` Evolution: My corner before and after (plan phase 3, first surface)
+- `cd7f76a` My corner, design pass (plan phase 3, first surface): folders, pills and a masonry of pictures
+- `6094da5` Tests: the 1280x720 check and the product smoke cover the calm first run and a desk saved before v12
+- `9d69fdd` Evolution: phase 2 calm first run and three-app rail, before and after
+- `504e62c` Proposal: a calm first run (clock, search, bookmarks) and three pinned apps; earlier settings keep theirs
+- `b38271c` Preview: first-run, My corner and fresh-rail scenes for before and after shots
+
+## 2026-11-14
+
+- `17ad774` STATUS: phase 1 (prefilled prompts, Aside's assistant) done, with what is unverified
+- `d1b8811` Fix: in Aside, Ask offers Aside's own assistant again, and it opens
+- `06dd02b` Fix: a prompt Ask typed and you never sent no longer comes back on every open
+- `bea78a0` Plan 2026-11-14: bugs the owner named, less clutter, a design pass, a demo
+- `70ad84b` My corner: Import from X reads your own bookmarks page
+- `92ddd0e` Docs: My corner in FEATURES, PRIVACY, STATUS and evolution
+- `bbf2da2` My corner: one page for everything saved from the web, sorted by your model
+- `0c90c66` STATUS: site sweep results and fixes; the owner on clutter
+- `26c5031` Hover rail closes when the pointer leaves, opens on pages that swallow mouse events; no sideways scroll from the dock
+
+## 2026-11-12
+
+- `227a0e2` README: browser support and limitations as of 2026-11-12
+- `2df005f` STATUS: the owner removed the 2026-11-01 install himself
+- `6dd984e` STATUS: publish-readiness pass, 2026-11-12
+- `1a9ed07` Review fixes: a late hello is not a refusal; set-up runs coalesce; fresh account list
+- `9195ddc` Evolution: first-run icons, the refused-app card
+- `78f5549` The app help card lies over the frame, where it can be seen
+- `60e002e` Docs: the rail is docked by default; Gmail follows the picked account; picture hosts named; never install over CDP
+- `d8125f9` Claude models: adaptive thinking with an effort level; a declined request says so
+- `dd0dde0` Monuments wallpapers load again; a dead picture host no longer holds up the new tab
+- `a851469` Settings: name each app Open in menu for screen readers
+- `77059d8` Gmail unread card, sign-in codes, summaries and replies follow the picked account
+- `042213f` An app that will not load in the sidebar says so, with Open in a tab
+- `9388bac` Brand icons instead of blank globes on standard-density screens
+- `44a4c4e` e2e: check what a blocked drawer frame holds, not its reported address
+- `4eaded7` The new tab takeover applies only in a Chromium with no vendor brand
+- `d4d7acb` sidegig logs no errors: no browser probe, named model languages, calmer observers
+- `9bfd898` The worker sets up menus and rules one run at a time
+
 ## 2026-10-31
 
+- `fcb6f49` STATUS: release time
+- `ba00a94` STATUS: v0.4.4 released and installed in Aside; no announcement until the owner says so
+- `4fa941f` Release 0.4.4: version and changelog
 - `9dc959f` Merge fix/aside-live-report: the owner's six live reports, local model support removed, quirks-mode rail
 - `89b440e` Evolution: the rail and a fixed header on a quirks-mode page
 - `cd7b4ea` Rail and fixed headers sit at the right edges on pages with no doctype
