@@ -452,32 +452,49 @@ test('a prompt typed by Ask and not sent is gone when the AI app opens again; yo
   await expect(composer).toHaveValue('my own words');
 });
 
-test('the new tab fits 1280x720 without scrolling or clipping', async ({ context, extension }, info) => {
+test('the new tab fits 1280x720 without scrolling or clipping, calm or full', async ({ context, extension }, info) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extension.id}/newtab.html`);
-  await expect(page.locator('.nt-grid .gw').first()).toBeVisible();
-  const r = await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    const grid = document.querySelector<HTMLElement>('.nt-grid');
-    return {
-      width: innerWidth,
-      height: innerHeight,
-      scrollWidth: document.documentElement.scrollWidth,
-      scrollHeight: document.documentElement.scrollHeight,
-      flow: grid?.dataset.flow,
-      widgets: [...document.querySelectorAll<HTMLElement>('.nt-grid .gw')].map((w) => {
-        const card = w.querySelector<HTMLElement>('.nt-card');
-        return { id: w.dataset.w, hidden: w.hidden, bottom: w.getBoundingClientRect().bottom, clips: !!card && card.scrollHeight > card.clientHeight + 3 };
-      }),
-    };
+  const measure = async () => {
+    await expect(page.locator('.nt-grid .gw').first()).toBeVisible();
+    return page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const grid = document.querySelector<HTMLElement>('.nt-grid');
+      return {
+        width: innerWidth,
+        height: innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+        flow: grid?.dataset.flow,
+        widgets: [...document.querySelectorAll<HTMLElement>('.nt-grid .gw')].map((w) => {
+          const card = w.querySelector<HTMLElement>('.nt-card');
+          return { id: w.dataset.w, hidden: w.hidden, bottom: w.getBoundingClientRect().bottom, clips: !!card && card.scrollHeight > card.clientHeight + 3 };
+        }),
+      };
+    });
+  };
+  const fits = (r: Awaited<ReturnType<typeof measure>>) => {
+    expect([r.width, r.height]).toEqual([1280, 720]);
+    expect(r.flow).toBe('false'); // the one-screen grid, not the scrolling fallback
+    expect(r.scrollWidth).toBeLessThanOrEqual(r.width);
+    expect(r.scrollHeight).toBeLessThanOrEqual(r.height);
+    for (const w of r.widgets) expect(w, `widget ${w.id}`).toMatchObject({ hidden: false, clips: false });
+    for (const w of r.widgets) expect(w.bottom, `widget ${w.id}`).toBeLessThanOrEqual(r.height);
+  };
+  // A new install: the calm first run.
+  const calm = await measure();
+  fits(calm);
+  expect(calm.widgets.map((w) => w.id).sort()).toEqual(['bookmarks', 'clock', 'search']);
+  await page.screenshot({ path: info.outputPath('newtab-1280x720-calm.png') });
+  // Settings saved before v12 keep the old desk, and it still fits.
+  await page.evaluate(async () => {
+    await chrome.storage.local.set({ settings: { version: 11 } });
+    await chrome.storage.sync.set({ settings: { version: 11 } });
   });
-  expect([r.width, r.height]).toEqual([1280, 720]);
-  expect(r.flow).toBe('false'); // the one-screen grid, not the scrolling fallback
-  expect(r.scrollWidth).toBeLessThanOrEqual(r.width);
-  expect(r.scrollHeight).toBeLessThanOrEqual(r.height);
-  expect(r.widgets.length).toBeGreaterThanOrEqual(6);
-  for (const w of r.widgets) expect(w, `widget ${w.id}`).toMatchObject({ hidden: false, clips: false });
-  for (const w of r.widgets) expect(w.bottom, `widget ${w.id}`).toBeLessThanOrEqual(r.height);
+  await page.reload();
+  const full = await measure();
+  fits(full);
+  expect(full.widgets.length).toBeGreaterThanOrEqual(6);
   await page.screenshot({ path: info.outputPath('newtab-1280x720.png') });
 });
