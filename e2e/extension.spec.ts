@@ -354,7 +354,12 @@ test('first run: the welcome page shows a brand icon for every app, never the br
   await page.screenshot({ path: info.outputPath('welcome.png') });
 });
 
-test('My corner: saves show by source, and the connected model sorts them into topics', async ({ context, extension }, info) => {
+test('My corner: folders by source with pictures, and the connected model sorts them into topics', async ({ context, extension }, info) => {
+  // Stand-ins for the saved pages. The YouTube one has a preview picture (og:image), read when it is saved.
+  await context.route(/^https:\/\/(x\.com|www\.youtube\.com|www\.instagram\.com|example\.com)\//, (route) =>
+    route.fulfill({ contentType: 'text/html', body: route.request().url().includes('youtube') ? '<html><head><meta property="og:image" content="https://i.ytimg.com/vi/fixture/hq.jpg"></head><body></body></html>' : '<html><head><title>Fixture</title></head><body></body></html>' }),
+  );
+  await context.route('https://i.ytimg.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#c9a26b"/></svg>' }));
   // A stand-in for the model provider: one model, and an answer that groups the three saves.
   await context.route('https://api.openai.com/**', (route) => {
     if (route.request().url().endsWith('/v1/models')) return route.fulfill({ json: { data: [{ id: 'gpt-fixture' }] } });
@@ -372,13 +377,29 @@ test('My corner: saves show by source, and the connected model sorts them into t
       for (let i = 0; i < 50 && !(((await chrome.storage.local.get('edSaved')).edSaved ?? []) as { url: string }[]).some((x: { url: string }) => x.url === url); i++) await new Promise((done) => setTimeout(done, 50));
     }
   });
+  // The picture follows the save: wait until the YouTube save has it.
+  await expect.poll(() => page.evaluate(async () => (((await chrome.storage.local.get('edSaved')).edSaved ?? []) as { url: string; image?: string }[]).find((x) => x.url.includes('youtube'))?.image), { timeout: 15_000 }).toBe('https://i.ytimg.com/vi/fixture/hq.jpg');
   await page.reload();
   await page.getByRole('tab', { name: 'My corner' }).click();
   const corner = page.locator('.corner');
-  await expect(corner.locator('.ed-row')).toHaveCount(3);
-  await expect(corner.locator('.ed-sec h3')).toHaveText(['Instagram 1', 'YouTube 1', 'X 1']);
+  await expect(corner.locator('.corner-card')).toHaveCount(3);
+  await expect(corner.locator('.corner-folder-name')).toHaveText(['Instagram', 'YouTube', 'X']);
+  await expect(corner.locator('.corner-pills .chip[aria-pressed="true"]')).toHaveText('All3');
+  // Only the save with a picture shows one, and it loads.
+  await expect(corner.locator('.corner-card.has-pic')).toHaveCount(1);
+  await expect.poll(() => corner.locator('.corner-card.has-pic .corner-pic').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  // A folder opens to its saves; All shows everything again.
+  await corner.locator('.corner-folder').filter({ hasText: 'YouTube' }).click();
+  await expect(corner.locator('.corner-card')).toHaveCount(1);
+  await expect(corner.locator('.corner-title')).toHaveText('YouTube 1 save');
+  await corner.locator('.corner-pills .chip').first().click();
+  await expect(corner.locator('.corner-card')).toHaveCount(3);
+  // The list view shows the same saves, one per row.
+  await corner.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(corner.locator('.corner-row')).toHaveCount(3);
+  await corner.getByRole('button', { name: 'Grid', exact: true }).click();
   await corner.getByRole('button', { name: 'Sort with your model' }).click();
-  await expect(corner.locator('.ed-sec h3')).toHaveText(['Space 2', 'Cooking 1']);
+  await expect(corner.locator('.corner-folder-name')).toHaveText(['Space', 'Cooking']);
   await expect(corner.getByRole('status')).toHaveText('Sorted 3 saves.');
   // The switch highlights the tab that is open (it was sized for two tabs).
   await page.waitForTimeout(500);
@@ -387,12 +408,14 @@ test('My corner: saves show by source, and the connected model sorts them into t
   // Paste a link: it joins the list, unsorted.
   await corner.getByLabel('Link to save').fill('https://example.com/article');
   await corner.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(corner.locator('.ed-row')).toHaveCount(4);
+  await expect(corner.locator('.corner-card')).toHaveCount(4);
 });
 
 test('My corner: Import from X reads the bookmarks page as it scrolls, once per post', async ({ context, extension }) => {
   // A stand-in for x.com/i/bookmarks with X's markup: two posts at first, a third appears on scroll.
-  const post = (user: string, id: number, text: string) => `<article data-testid="tweet"><div data-testid="User-Name">${user} Name</div><a href="/${user}/status/${id}"><time>Nov 3</time></a><div data-testid="tweetText">${text}</div><a href="/${user}/status/${id}/analytics">views</a></article>`;
+  // The first post has a photo, which becomes its picture in My corner.
+  const post = (user: string, id: number, text: string) => `<article data-testid="tweet"><div data-testid="User-Name">${user} Name</div><a href="/${user}/status/${id}"><time>Nov 3</time></a><div data-testid="tweetText">${text}</div>${id === 1 ? '<div data-testid="tweetPhoto"><img src="https://pbs.twimg.com/media/fixture.jpg"></div>' : ''}<a href="/${user}/status/${id}/analytics">views</a></article>`;
+  await context.route('https://pbs.twimg.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><rect width="320" height="320" fill="#8d9a84"/></svg>' }));
   await context.route('https://x.com/**', (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -410,13 +433,14 @@ test('My corner: Import from X reads the bookmarks page as it scrolls, once per 
   const corner = page.locator('.corner');
   await corner.getByRole('button', { name: 'Import from X' }).click();
   await expect(corner.getByRole('status')).toHaveText('Read 3 bookmarks from X: 3 new.', { timeout: 30_000 });
-  await expect(corner.locator('.ed-row')).toHaveCount(3);
-  await expect(corner.locator('.ed-sec h3')).toHaveText(['X 3']);
-  await expect(corner.locator('.ed-title').first()).toHaveAttribute('href', /^https:\/\/x\.com\/(nasa|mdn|late)\/status\/\d$/);
+  await expect(corner.locator('.corner-card')).toHaveCount(3);
+  await expect(corner.locator('.corner-folder-name')).toHaveText(['X']);
+  await expect(corner.locator('.corner-hit').first()).toHaveAttribute('href', /^https:\/\/x\.com\/(nasa|mdn|late)\/status\/\d$/);
+  await expect(corner.locator('.corner-card.has-pic .corner-pic')).toHaveAttribute('src', 'https://pbs.twimg.com/media/fixture.jpg');
   // Again: nothing is saved twice.
   await corner.getByRole('button', { name: 'Import from X' }).click();
   await expect(corner.getByRole('status')).toHaveText('Read 3 bookmarks from X: 0 new.', { timeout: 30_000 });
-  await expect(corner.locator('.ed-row')).toHaveCount(3);
+  await expect(corner.locator('.corner-card')).toHaveCount(3);
 });
 
 test('a prompt typed by Ask and not sent is gone when the AI app opens again; your own draft stays', async ({ context, extension }) => {

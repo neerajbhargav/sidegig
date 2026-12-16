@@ -88,10 +88,47 @@ export interface XPost {
   href: string;
   name: string;
   text: string;
+  /** The post's first photo or video poster, when it has one. */
+  image?: string;
+}
+
+/** A picture address My corner may show: https only (an extension page refuses plain http), no data or script. */
+export function safeImage(src: string, base = ''): string {
+  try {
+    const u = new URL(src.trim().replace(/&amp;/g, '&'), base || undefined);
+    return u.protocol === 'https:' ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The picture a page shows when it is shared: og:image (or its secure_url), then
+ * twitter:image. Reads the meta tags of the page's HTML, in any attribute order.
+ */
+export function ogImage(html: string, base: string): string {
+  const found: Record<string, string> = {};
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attr = (name: string) => tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))?.slice(1).find((v) => v !== undefined) ?? '';
+    const key = (attr('property') || attr('name')).toLowerCase();
+    const content = attr('content');
+    if (content && !found[key]) found[key] = content;
+  }
+  for (const key of ['og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src']) {
+    const src = found[key] && safeImage(found[key], base);
+    if (src) return src;
+  }
+  return '';
+}
+
+/** A saved post's title as its author and its words ("Name: text"), for the card; other saves keep their title. */
+export function splitPost(url: string, title: string): { by: string; text: string } {
+  const m = sourceOf(url) === 'X' ? title.match(/^([^:]{1,50}): ([\s\S]+)$/) : null;
+  return m ? { by: m[1], text: m[2] } : { by: '', text: title };
 }
 
 /** A post as a save: its own address without tracking parts, and "Author: first words". */
-export function xSave(p: XPost): { url: string; title: string } | null {
+export function xSave(p: XPost): { url: string; title: string; image?: string } | null {
   let u: URL;
   try {
     u = new URL(p.href, 'https://x.com');
@@ -103,5 +140,6 @@ export function xSave(p: XPost): { url: string; title: string } | null {
   const name = p.name.split('\n')[0].trim();
   const text = p.text.replace(/\s+/g, ' ').trim();
   const title = text ? `${name || `@${m[1]}`}: ${text}` : `Post by ${name || `@${m[1]}`}`;
-  return { url: `https://x.com/${m[1]}/status/${m[2]}`, title: title.slice(0, 160) };
+  const image = p.image ? safeImage(p.image) : '';
+  return { url: `https://x.com/${m[1]}/status/${m[2]}`, title: title.slice(0, 160), ...(image ? { image } : {}) };
 }

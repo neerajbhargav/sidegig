@@ -8,6 +8,7 @@ import { ED_KINDS } from '../shared/edition/types.ts';
 import { SOURCES } from '../shared/edition/sources.ts';
 import { planQueries, rankCandidates, compose } from '../shared/edition/rank.ts';
 import { decay, sanitizeProfile, parseImport, mergeImport, learnFromSave, matchInterests } from '../shared/edition/profile.ts';
+import { ogImage, safeImage } from '../shared/corner.ts';
 
 export const ED = {
   profile: 'edProfile',
@@ -152,20 +153,74 @@ const savedItem = (url: string, title: string, topic = ''): SavedItem => {
 // ponytail: one list in local storage, newest first; move to one key per save if corners pass this.
 const MAX_SAVED = 3000;
 
-export async function saveLink(url: string, title: string) {
+/** Reads a response's HTML up to the end of its head (at most 300 KB): the meta tags are there. */
+async function headOf(res: Response): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) return '';
+  const text = new TextDecoder();
+  let html = '';
+  while (html.length < 300_000 && !/<\/head>|<body[\s>]/i.test(html)) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    html += text.decode(value, { stream: true });
+  }
+  void reader.cancel().catch(() => undefined);
+  return html;
+}
+
+/**
+ * The picture a saved page shows when it is shared (og:image), for My corner's
+ * cards. From the open tab when that tab is the saved page (no extra request);
+ * otherwise one request for the page, without your cookies, read to its head.
+ */
+export async function pictureFor(url: string, tabId?: number): Promise<string> {
+  if (tabId !== undefined) {
+    try {
+      const [run] = await ext.scripting.executeScript({ target: { tabId }, func: () => [...document.querySelectorAll('meta')].map((m) => m.outerHTML).join('') });
+      const found = ogImage(String(run?.result ?? ''), url);
+      if (found) return found;
+    } catch {
+      /* a page sidegig cannot read (the browser's own pages) */
+    }
+  }
+  try {
+    const res = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(8_000), headers: { accept: 'text/html' } });
+    if (!res.ok || !/html/i.test(res.headers.get('content-type') ?? '')) return '';
+    return ogImage(await headOf(res), res.url || url);
+  } catch {
+    return '';
+  }
+}
+
+/** Gives a save its picture once one is found, unless it has one by then. */
+async function setPicture(id: string, image: string) {
+  if (!image) return;
+  const saved = await getLocal<SavedItem[]>(ED.saved, []);
+  if (saved.some((x) => x.id === id && !x.image)) await setLocal(ED.saved, saved.map((x) => (x.id === id && !x.image ? { ...x, image } : x)));
+}
+
+/** Save to My corner. `tabId` is the tab showing the saved page, when it is one. The save lands at once; its picture follows. */
+export async function saveLink(url: string, title: string, tabId?: number) {
   if (!/^https?:/.test(url)) return;
   const profile = await loadProfile();
   const item = savedItem(url, title, matchInterests(profile, title)[0]?.term ?? '');
   const saved = await getLocal<SavedItem[]>(ED.saved, []);
-  if (!saved.some((x) => x.id === item.id || x.url === url)) await setLocal(ED.saved, [item, ...saved].slice(0, MAX_SAVED));
+  const fresh = !saved.some((x) => x.id === item.id || x.url === url);
+  if (fresh) await setLocal(ED.saved, [item, ...saved].slice(0, MAX_SAVED));
   await setLocal(ED.profile, learnFromSave(profile, item));
+  if (fresh) await setPicture(item.id, await pictureFor(url, tabId));
 }
 
-/** Many saves at once (an import): skips what is already saved; returns how many were new. */
-export async function saveMany(links: { url: string; title: string }[]): Promise<number> {
+/**
+ * Many saves at once (an import): skips what is already saved; returns how many
+ * were new. A save made before pictures were kept gets the picture the import found.
+ */
+export async function saveMany(links: { url: string; title: string; image?: string }[]): Promise<number> {
   const saved = await getLocal<SavedItem[]>(ED.saved, []);
   const have = new Set(saved.map((x) => x.url));
-  const fresh = links.filter((l) => /^https?:/.test(l.url) && !have.has(l.url) && have.add(l.url)).map((l) => savedItem(l.url, l.title));
-  if (fresh.length) await setLocal(ED.saved, [...fresh, ...saved].slice(0, MAX_SAVED));
+  const pictures = new Map(links.filter((l) => l.image).map((l) => [l.url, safeImage(l.image!)]));
+  const fresh = links.filter((l) => /^https?:/.test(l.url) && !have.has(l.url) && have.add(l.url)).map((l) => ({ ...savedItem(l.url, l.title), ...(pictures.get(l.url) ? { image: pictures.get(l.url) } : {}) }));
+  const filled = saved.map((x) => (!x.image && pictures.get(x.url) ? { ...x, image: pictures.get(x.url) } : x));
+  if (fresh.length || filled.some((x, i) => x !== saved[i])) await setLocal(ED.saved, [...fresh, ...filled].slice(0, MAX_SAVED));
   return fresh.length;
 }

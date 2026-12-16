@@ -12,7 +12,9 @@ sidegig has no servers, no accounts and no analytics. Nothing you do in sidegig 
 | Bookmark stacks | Your normal browser bookmarks | However your browser syncs bookmarks |
 | Edition interests, reading list, what you've been shown or waved off | Browser extension storage on this device | No |
 
-When you press **Import from X** in My corner, sidegig opens your X bookmarks page in a tab, scrolls it and copies each post's link, author and text into this browser's storage. It uses the page you are signed in to, not an X API, and sends nothing anywhere.
+When you press **Import from X** in My corner, sidegig opens your X bookmarks page in a tab, scrolls it and copies each post's link, author, text and the address of its first photo into this browser's storage. It uses the page you are signed in to, not an X API, and sends nothing anywhere.
+
+When you save a page to My corner, sidegig looks for the picture that page shows when it is shared (its `og:image`). From the right-click menu on a page you have open, it reads that from the open page. For a link or a pasted address, it asks that site for the page once, without your cookies, and reads only the page's head. The picture's address is kept with the save; the picture itself loads from the site when My corner shows it.
 
 When you press **Sort with your model** in My corner, the titles and source names of your saves (not the pages) go to the model you picked in sidegig's chat, and nowhere else.
 

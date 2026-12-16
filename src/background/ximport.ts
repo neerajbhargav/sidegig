@@ -21,7 +21,9 @@ async function readPosts(max: number): Promise<{ posts: XPost[]; signedOut: bool
       const link = post.querySelector<HTMLAnchorElement>('a[href*="/status/"] time')?.closest('a') ?? post.querySelector<HTMLAnchorElement>('a[href*="/status/"]');
       const href = link?.getAttribute('href') ?? '';
       if (!href || seen.has(href)) continue;
-      seen.set(href, { href, name: (post.querySelector('[data-testid="User-Name"]') as HTMLElement | null)?.innerText ?? '', text: (post.querySelector('[data-testid="tweetText"]') as HTMLElement | null)?.innerText ?? '' });
+      // The first photo, or a video's poster, as the save's picture.
+      const image = post.querySelector<HTMLImageElement>('[data-testid="tweetPhoto"] img')?.src ?? post.querySelector<HTMLVideoElement>('video[poster]')?.poster ?? '';
+      seen.set(href, { href, name: (post.querySelector('[data-testid="User-Name"]') as HTMLElement | null)?.innerText ?? '', text: (post.querySelector('[data-testid="tweetText"]') as HTMLElement | null)?.innerText ?? '', image });
     }
   };
   const started = Date.now();
