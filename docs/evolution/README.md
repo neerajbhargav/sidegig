@@ -252,3 +252,12 @@ Commit `78f5549` on branch `product/publish-ready` (plus uncommitted work).
 Commit `bbf2da2` on branch `feature/my-corner` (plus uncommitted work).
 
 <img src="2026-11-14-01-my-corner-saves-from-x-youtube-and-insta.jpg" width="49%" alt="My corner: saves from X, YouTube and Instagram, sorted into topics by the connected model">
+
+## 2026-12-16: Proposal: a calm first run (clock, search, bookmarks) and three pinned apps; earlier settings keep theirs
+
+Commit `504e62c` on branch `phase2-3/calm-and-design` (plus uncommitted work).
+
+<img src="2026-12-16-01-phase-2-before-a-new-install-s-new-tab-e.jpg" width="49%" alt="Phase 2 before: a new install's new tab, eight widgets around the search box">
+<img src="2026-12-16-02-phase-2-after-proposal-a-new-install-s-n.jpg" width="49%" alt="Phase 2 after (proposal): a new install's new tab, clock, one search box and bookmarks">
+<img src="2026-12-16-03-phase-2-rail-on-a-new-install-before-six.jpg" width="49%" alt="Phase 2 rail on a new install, before (six apps) and after (proposal: Claude, Gmail, WhatsApp)">
+<img src="2026-12-16-04-phase-2-a-desk-saved-before-the-change-a.jpg" width="49%" alt="Phase 2: a desk saved before the change, after it: unchanged (the pixel diff is only the clock digits)">
