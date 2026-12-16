@@ -2,7 +2,7 @@ import type { AppEntry, Settings } from './types.ts';
 import { CATALOG, DEFAULT_PINNED, catalogById, PHONE_FIT } from './catalog.ts';
 import { DEFAULT_SPACE } from './theme.ts';
 
-export const SETTINGS_VERSION = 11;
+export const SETTINGS_VERSION = 12;
 
 export function appFromCatalog(id: string): AppEntry {
   const c = catalogById(id);
@@ -12,6 +12,21 @@ export function appFromCatalog(id: string): AppEntry {
 
 /** Messengers keep running while hidden so their messages and badges stay current. */
 export const keepsRunning = (a: Pick<AppEntry, 'keepAlive' | 'catalogId'>): boolean => a.keepAlive ?? catalogById(a.catalogId ?? '')?.category === 'Messaging';
+
+type Widgets = Settings['newtab']['widgets'];
+/**
+ * A new tab starts calm: the clock, one search box and your bookmarks. Every
+ * other widget is off and one click away in Customize. For you keeps its page
+ * beside the desk (the top bar is the owner's call).
+ */
+export const CALM_WIDGETS: Widgets = { greeting: false, brief: false, weather: false, calendar: false, pomodoro: false, notes: false, bookmarks: true, reading: false, tabs: false, calculator: false, feed: true };
+/** The first run before settings v12. Settings saved before then keep any of these they did not store (see migrate). */
+export const LEGACY_NEWTAB = {
+  clock: true,
+  todo: true,
+  aiTab: true,
+  widgets: { greeting: true, brief: false, weather: true, calendar: true, pomodoro: true, notes: true, bookmarks: true, reading: false, tabs: false, calculator: false, feed: true } satisfies Widgets,
+};
 
 export function defaultSettings(): Settings {
   return {
@@ -70,8 +85,8 @@ export function defaultSettings(): Settings {
       custom: { bg: '#f1ede4', ink: '#1d1b16', accent: '#ff4f00' },
       sounds: false,
       weather: { enabled: false, place: '', lat: 0, lon: 0, units: 'f' },
-      todo: true,
-      widgets: { greeting: true, brief: false, weather: true, calendar: true, pomodoro: true, notes: true, bookmarks: true, reading: false, tabs: false, calculator: false, feed: true },
+      todo: false,
+      widgets: { ...CALM_WIDGETS },
       panels: 'clear',
       layout: {},
       folderTones: {},

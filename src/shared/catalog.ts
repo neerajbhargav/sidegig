@@ -94,7 +94,10 @@ export const CATALOG: CatalogApp[] = [
   { id: 'todoist', name: 'Todoist', url: 'https://app.todoist.com/app', category: 'Work', badge: 'none' },
 ];
 
-export const DEFAULT_PINNED = ['claude', 'chatgpt', 'gemini', 'whatsapp', 'gmail', 'ytmusic'];
+/** A new install pins three apps: an assistant, mail and a messenger. The rest are one click away in Add app. */
+export const DEFAULT_PINNED = ['claude', 'gmail', 'whatsapp'];
+/** What installs before settings v12 were given; their settings keep it (see migrate). */
+export const LEGACY_PINNED = ['claude', 'chatgpt', 'gemini', 'whatsapp', 'gmail', 'ytmusic'];
 
 export function catalogById(id: string): CatalogApp | undefined {
   return CATALOG.find((a) => a.id === id);

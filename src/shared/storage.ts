@@ -1,6 +1,6 @@
 import { ext } from './api.ts';
-import { defaultSettings, SETTINGS_VERSION } from './defaults.ts';
-import { NO_FRAME } from './catalog.ts';
+import { appFromCatalog, defaultSettings, LEGACY_NEWTAB, SETTINGS_VERSION } from './defaults.ts';
+import { LEGACY_PINNED, NO_FRAME } from './catalog.ts';
 import type { Settings, Secrets } from './types.ts';
 
 type Plain = Record<string, unknown>;
@@ -86,6 +86,19 @@ export function migrate(stored: unknown): unknown {
   // Match browser gives way to the Space look.
   if (v < 11 && isObj(next.theme) && String(next.theme.accent).toLowerCase() === '#0b57d0') next.theme = { ...next.theme, accent: '' };
   if (v < 11 && isObj(next.newtab) && next.newtab.look === 'auto') next.newtab = { ...next.newtab, look: 'space' };
+  // v11 -> v12: a new install starts calm (clock, search, bookmarks; three apps).
+  // Settings saved before keep what they showed: any widget switch or app list
+  // they did not store takes the old default, never the new one. A switch they
+  // stored stays as it is, so nothing of theirs is turned off.
+  if (v < 12) {
+    const nt = isObj(next.newtab) ? next.newtab : {};
+    const mine = isObj(nt.widgets) ? nt.widgets : {};
+    const widgets: Plain = { ...LEGACY_NEWTAB.widgets };
+    for (const [k, on] of Object.entries(mine)) if (typeof on === 'boolean') widgets[k] = on;
+    const flag = (k: 'clock' | 'todo' | 'aiTab') => (typeof nt[k] === 'boolean' ? nt[k] : LEGACY_NEWTAB[k]);
+    next.newtab = { ...nt, clock: flag('clock'), todo: flag('todo'), aiTab: flag('aiTab'), widgets };
+    if (!Array.isArray(next.apps)) next.apps = LEGACY_PINNED.map(appFromCatalog);
+  }
   // v2 -> v3: the new tab edition arrived; defaults fill it in.
   next.version = SETTINGS_VERSION;
   return next;

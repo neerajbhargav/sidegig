@@ -60,6 +60,17 @@ export const DEFAULT_LAYOUT: Record<WidgetId, Box> = {
   notes: { x: 4, y: 6, w: 4, h: 2 },
 };
 
+/**
+ * A calm desk (only the clock, search and bookmarks, never arranged) is one
+ * centred column with air around it. Turning on anything else, or arranging
+ * the desk, goes back to the packed default.
+ */
+export const CALM_LAYOUT: Layout = {
+  clock: { x: 4, y: 1, w: 4, h: 2 },
+  search: { x: 2, y: 3, w: 8, h: 2 },
+  bookmarks: { x: 2, y: 5, w: 8, h: 2 },
+};
+
 /** Who gets their spot first when two want the same place. */
 export const PRIORITY: WidgetId[] = ['search', 'bookmarks', 'clock', 'weather', 'calendar', 'pomodoro', 'todo', 'notes', 'reading', 'tabs', 'calculator'];
 
@@ -99,6 +110,7 @@ export function nearestFree(want: Box, taken: Box[]): Box | null {
  * widget fits. Only widgets that still can't fit are listed in `hidden`.
  */
 export function resolve(layout: Layout, shown: WidgetId[]): { boxes: Partial<Record<WidgetId, Box>>; hidden: WidgetId[] } {
+  if (!Object.keys(layout).length && shown.length && shown.every((id) => CALM_LAYOUT[id])) layout = Object.fromEntries(shown.map((id) => [id, CALM_LAYOUT[id]]));
   let r = settle(layout, shown);
   if (!r.hidden.length) return r;
   const wishes: Layout = { ...r.boxes };

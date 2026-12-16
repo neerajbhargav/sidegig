@@ -6,7 +6,7 @@ import { matchPattern, findRule, hostExcluded } from '../src/shared/rules.ts';
 import { buildPrompt, cleanText, truncate } from '../src/shared/prompt.ts';
 import { mergeSettings, migrate } from '../src/shared/storage.ts';
 import { defaultSettings, appFromCatalog, SETTINGS_VERSION } from '../src/shared/defaults.ts';
-import { CATALOG } from '../src/shared/catalog.ts';
+import { CATALOG, LEGACY_PINNED } from '../src/shared/catalog.ts';
 
 test('fuzzy: exact words beat scattered letters', () => {
   const exact = fuzzyScore('git', 'GitHub notifications')!;
@@ -98,8 +98,10 @@ test('catalog is well formed', () => {
     if (a.category === 'AI') assert.ok(a.aiInput?.length, `${a.id} needs input selectors`);
   }
   const d = defaultSettings();
-  assert.ok(d.apps.length >= 4);
+  // Three apps on a new install (plan 2026-11-14, phase 2); the old six stay valid for older settings.
+  assert.equal(d.apps.length, 3);
   assert.ok(d.apps.every((a) => ids.has(a.id)));
+  assert.ok(LEGACY_PINNED.every((id) => ids.has(id)));
 });
 
 test('settings v4: the old wallpaper choice becomes a background', () => {
